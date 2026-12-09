@@ -24,44 +24,31 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule, LogoComponent, AdminCmsComponent],
   template: `
-    <div class="min-h-screen bg-zinc-100 text-zinc-900 font-sans flex flex-col" (window:keydown.escape)="closeAllModals()">
+    <div class="min-h-dvh bg-zinc-100 text-zinc-900 font-sans flex flex-col" (window:keydown.escape)="closeAllModals()">
       <!-- Main Layout: Side Panel + Active Module Content -->
       <div
         class="flex-1 flex mx-auto w-full relative transition-all duration-300"
-        [ngClass]="activeModule() === 'content' ? 'max-w-[1800px] px-2 sm:px-4 lg:px-6' : 'max-w-7xl'"
+        [ngClass]="activeModule() === 'content' && cmsEditorActive()
+          ? 'max-w-full px-0'
+          : (activeModule() === 'content' ? 'max-w-[1800px] px-2 sm:px-4 lg:px-6' : 'max-w-7xl')"
       >
         <!-- Backdrop for mobile drawer -->
         <div
-          *ngIf="sidebarOpen()"
+          *ngIf="sidebarOpen() && !(activeModule() === 'content' && cmsEditorActive())"
           (click)="sidebarOpen.set(false)"
           class="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 transition-opacity"
         ></div>
 
-        <!-- Floating Hamburger Toggle (Visible when side panel is collapsed) -->
-        <button
-          *ngIf="!sidebarOpen()"
-          (click)="toggleSidebar()"
-          class="fixed top-6 left-6 z-40 p-2.5 bg-white hover:bg-zinc-50 text-zinc-800 hover:text-red-600 border border-zinc-200 rounded-2xl shadow-lg transition-all flex items-center gap-2.5 cursor-pointer group animate-fadeIn"
-          title="Open Admin Modules"
-          aria-label="Open Admin Modules"
-        >
-          <svg class="w-5 h-5 text-zinc-700 group-hover:text-red-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-          <span class="text-xs font-serif font-bold tracking-wider text-zinc-800 group-hover:text-red-600 pr-1">
-            Admin Modules
-          </span>
-        </button>
-
         <!-- SIDE PANEL -->
         <aside
-          class="bg-white border-r border-zinc-200/90 shadow-2xl lg:shadow-none transition-all duration-300 ease-in-out z-50 lg:z-auto fixed lg:sticky top-0 inset-y-0 left-0 h-screen overflow-y-auto shrink-0"
+          *ngIf="!(activeModule() === 'content' && cmsEditorActive())"
+          class="bg-white border-r border-zinc-200/90 shadow-2xl lg:shadow-none transition-all duration-300 ease-in-out z-50 lg:z-auto fixed lg:sticky top-0 inset-y-0 left-0 h-dvh overflow-y-auto shrink-0"
           [ngClass]="{
-            'w-80 translate-x-0': sidebarOpen(),
+            'w-[min(86dvw,20rem)] lg:w-80 translate-x-0': sidebarOpen(),
             'w-0 -translate-x-full lg:translate-x-0 lg:w-0 overflow-hidden border-none pointer-events-none': !sidebarOpen()
           }"
         >
-          <div class="w-80 p-6 flex flex-col justify-between min-h-full">
+          <div class="w-full p-5 sm:p-6 flex flex-col justify-between min-h-full">
             <div>
               <!-- Sidepanel Brand & Header with Hamburger Button -->
               <div class="mb-6 pb-4 border-b border-zinc-100">
@@ -86,7 +73,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   </span>
                   <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold rounded-full">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Live Portal
+                    Live Console
                   </span>
                 </div>
               </div>
@@ -109,7 +96,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 7v1m-4 2l.7.7m6.6 0l.7-.7"/>
                     </svg>
                   </div>
-                  <span class="font-serif text-[15px] font-medium leading-none">
+                  <span class="font-serif text-[15px] font-bold leading-none">
                     Executive Overview
                   </span>
                 </button>
@@ -129,7 +116,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                       </svg>
                     </div>
-                    <span class="font-serif text-[15px] font-medium leading-none">
+                    <span class="font-serif text-[15px] font-bold leading-none">
                       Property Management
                     </span>
                   </div>
@@ -159,7 +146,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 20h4"/>
                       </svg>
                     </div>
-                    <span class="font-serif text-[15px] font-medium leading-none">
+                    <span class="font-serif text-[15px] font-bold leading-none">
                       Project Developments
                     </span>
                   </div>
@@ -188,7 +175,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
                       </svg>
                     </div>
-                    <span class="font-serif text-[15px] font-medium leading-none">
+                    <span class="font-serif text-[15px] font-bold leading-none">
                       Short-Stay Bookings
                     </span>
                   </div>
@@ -219,7 +206,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 8l1.2 2.5 2.8.4-2 2 .5 2.8L19 14.3l-2.5 1.4.5-2.8-2-2 2.8-.4L19 8z"/>
                       </svg>
                     </div>
-                    <span class="font-serif text-[15px] font-medium leading-none">
+                    <span class="font-serif text-[15px] font-bold leading-none">
                       Lead Management
                     </span>
                   </div>
@@ -248,7 +235,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                       </svg>
                     </div>
-                    <span class="font-serif text-[15px] font-medium leading-none">
+                    <span class="font-serif text-[15px] font-bold leading-none">
                       Users, Roles & Permissions
                     </span>
                   </div>
@@ -277,7 +264,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                       </svg>
                     </div>
-                    <span class="font-serif text-[15px] font-medium leading-none">
+                    <span class="font-serif text-[15px] font-bold leading-none">
                       Content Management
                     </span>
                   </div>
@@ -330,7 +317,27 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
         </aside>
 
         <!-- MAIN MODULE CONTENT AREA -->
-        <main class="flex-1 min-w-0 p-6 md:p-10 space-y-8 animate-fadeIn">
+        <main
+          class="flex-1 min-w-0 animate-fadeIn"
+          [ngClass]="activeModule() === 'content' && cmsEditorActive() ? 'p-0' : 'p-4 sm:p-6 md:p-10 space-y-5'"
+        >
+          <!-- In-Flow Hamburger Toggle (Visible when side panel is collapsed, prevents overlapping module headings) -->
+          <div
+            *ngIf="!sidebarOpen() && !(activeModule() === 'content' && cmsEditorActive())"
+            class="flex items-center"
+          >
+            <button
+              type="button"
+              (click)="toggleSidebar()"
+              class="p-2.5 bg-white hover:bg-zinc-50 text-zinc-800 hover:text-red-600 border border-zinc-200 rounded-2xl shadow-sm transition-all inline-flex items-center gap-2.5 cursor-pointer group animate-fadeIn"
+              title="Open Admin Modules"
+              aria-label="Open Admin Modules"
+            >
+              <svg class="w-5 h-5 text-zinc-700 group-hover:text-red-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
 
           <!-- MODULE 1: EXECUTIVE OVERVIEW -->
           <div *ngIf="activeModule() === 'overview'" class="space-y-8">
@@ -349,29 +356,29 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
             </div>
 
             <!-- Key Metrics Cards -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
-              <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm">
-                <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400 block">Gross Pipeline</span>
-                <p class="font-sans font-bold text-3xl text-zinc-950 mt-1 tabular-nums">₦18.4 Billion</p>
-                <span class="text-xs text-emerald-600 font-semibold mt-1 block">↑ 16.4% MoM Growth</span>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Listed Portfolio</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">{{ getTotalPortfolioCompact() }}</p>
+                <span class="text-[11px] text-emerald-600 font-semibold mt-0.5 block">{{ allProps.length }} Active Residences</span>
               </div>
 
-              <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm">
-                <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400 block">Active Private Leads</span>
-                <p class="font-sans font-bold text-3xl text-zinc-950 mt-1 tabular-nums">48 Investors</p>
-                <span class="text-xs text-zinc-500 mt-1 block">12 UK/US Diaspora</span>
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">CRM Inquiries</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">{{ allLeads.length }} Leads</p>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">{{ getOpenLeadsCount() }} Open · {{ getNewLeadsCount() }} New</span>
               </div>
 
-              <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm">
-                <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400 block">Off-Plan Closures</span>
-                <p class="font-sans font-bold text-3xl text-zinc-950 mt-1 tabular-nums">14 Units</p>
-                <span class="text-xs text-red-600 font-semibold mt-1 block">White Oaks & Lagoon Crest</span>
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Master Projects</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">{{ allProjects.length }} Projects</p>
+                <span class="text-[11px] text-red-600 font-semibold mt-0.5 block">{{ getCompletedProjectsCount() }} Completed · {{ allProjects.length - getCompletedProjectsCount() }} Ongoing</span>
               </div>
 
-              <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-sm">
-                <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400 block">Hospitality Occupancy</span>
-                <p class="font-sans font-bold text-3xl text-zinc-950 mt-1 tabular-nums">94.2%</p>
-                <span class="text-xs text-zinc-500 mt-1 block">Executive Short-Stay</span>
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Short-Stay Suites</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">{{ allSuites.length }} Suites</p>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">Avg. {{ getAvgSuiteRate() }} / night</span>
               </div>
             </div>
 
@@ -449,17 +456,6 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   <span>Add Property</span>
                 </button>
               </div>
-            </div>
-
-            <!-- Configuration Notice -->
-            <div class="p-4 bg-zinc-900 text-white rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs border border-zinc-800">
-              <div class="flex items-center gap-2.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span><strong>Admin Catalog:</strong> {{ allProps.length }} active properties loaded in management console.</span>
-              </div>
-              <span class="text-zinc-400 bg-zinc-800 px-2.5 py-1 rounded text-[0.7rem] font-medium">
-                Home Page Showcase: Dynamically featured premier listings
-              </span>
             </div>
 
             <!-- Search and Filter Bar -->
@@ -632,41 +628,43 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
             </div>
 
-            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div *ngFor="let st of allSuites" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4 hover:shadow-md transition-shadow">
-                <div class="aspect-[16/9] rounded-xl overflow-hidden bg-zinc-950 relative">
-                  <img [src]="st.image" [alt]="st.name" class="w-full h-full object-cover" />
-                  <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-sm">
-                    94.2% Occupancy
-                  </span>
-                  <span class="absolute bottom-3 left-3 px-2.5 py-0.5 rounded text-[0.65rem] font-bold bg-black/75 backdrop-blur text-white uppercase tracking-wider border border-white/10">
-                    {{ st.location }}
-                  </span>
+            <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div *ngFor="let st of allSuites" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
+                <div class="space-y-4">
+                  <div class="aspect-[16/9] rounded-xl overflow-hidden bg-zinc-950 relative">
+                    <img [src]="st.image" [alt]="st.name" class="w-full h-full object-cover" />
+                    <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-sm">
+                      94.2% Occupancy
+                    </span>
+                    <span class="absolute bottom-3 left-3 px-2.5 py-0.5 rounded text-[0.65rem] font-bold bg-black/75 backdrop-blur text-white uppercase tracking-wider border border-white/10">
+                      {{ st.location }}
+                    </span>
+                  </div>
+
+                  <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                    <div class="min-w-0 flex-1">
+                      <h3 class="font-serif text-xl font-bold text-zinc-950 hover:text-red-600 transition-colors leading-snug">
+                        <a [routerLink]="['/short-stay', st.id]" target="_blank">{{ st.name }}</a>
+                      </h3>
+                      <p class="text-xs text-zinc-500 mt-1">{{ st.beds }} Beds · {{ st.baths }} Baths · Max {{ st.maxGuests }} Guests</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <p class="font-sans font-bold text-lg text-red-600 tabular-nums whitespace-nowrap">{{ naira(st.rate) }}</p>
+                      <span class="text-[0.65rem] text-zinc-400 uppercase tracking-wider block">Per Night</span>
+                    </div>
+                  </div>
                 </div>
 
-                <div class="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 class="font-serif text-xl font-bold text-zinc-950 hover:text-red-600 transition-colors">
-                      <a [routerLink]="['/short-stay', st.id]" target="_blank">{{ st.name }}</a>
-                    </h3>
-                    <p class="text-xs text-zinc-500 mt-0.5">{{ st.beds }} Beds · {{ st.baths }} Baths · Max {{ st.maxGuests }} Guests</p>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <p class="font-sans font-bold text-xl text-red-600 tabular-nums">{{ naira(st.rate) }}</p>
-                    <span class="text-[0.65rem] text-zinc-400 uppercase tracking-wider block">Per Night</span>
-                  </div>
-                </div>
-
-                <div class="pt-3 border-t border-zinc-100 flex items-center justify-between text-xs">
-                  <div class="flex items-center gap-3">
-                    <a [routerLink]="['/short-stay', st.id]" target="_blank" class="text-zinc-600 hover:text-zinc-950 font-semibold flex items-center gap-1">
+                <div class="pt-3.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
+                  <div class="flex items-center gap-3 shrink-0">
+                    <a [routerLink]="['/short-stay', st.id]" target="_blank" class="text-zinc-600 hover:text-zinc-950 font-semibold whitespace-nowrap">
                       Live Suite Page ↗
                     </a>
-                    <button (click)="deleteSuite(st.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer">
+                    <button (click)="deleteSuite(st.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer whitespace-nowrap">
                       Delete
                     </button>
                   </div>
-                  <a [href]="waLink('Hello, inquiring about Short-Stay concierge calendar for ' + st.name)" target="_blank" class="text-red-600 hover:underline font-bold">
+                  <a [href]="waLink('Hello, inquiring about Short-Stay concierge calendar for ' + st.name)" target="_blank" class="text-red-600 hover:underline font-bold whitespace-nowrap shrink-0">
                     Concierge Line →
                   </a>
                 </div>
@@ -703,57 +701,42 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
             <!-- KPI Cards Grid -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <!-- Card 1: Total Inquiries -->
-              <div class="bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-sm">
-                <div class="flex items-center justify-between">
-                  <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400">Total Inquiries</span>
-                  <span class="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center text-xs">
-                    📊
-                  </span>
-                </div>
-                <p class="font-sans font-bold text-2xl md:text-3xl text-zinc-950 mt-2 tabular-nums">
-                  {{ allLeads.length }}
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Total Inquiries</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">
+                  {{ allLeads.length }} Leads
                 </p>
-                <span class="text-[0.7rem] text-zinc-500 mt-1 block">Across 7 Active Categories</span>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">{{ getActiveLeadCategoriesCount() }} Active Categories</span>
               </div>
 
               <!-- Card 2: Action Required / New -->
-              <div class="bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-sm">
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
                 <div class="flex items-center justify-between">
-                  <span class="text-[0.68rem] font-bold uppercase tracking-wider text-rose-500">Action Required</span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-rose-500">Action Required</span>
+                  <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
                 </div>
-                <p class="font-sans font-bold text-2xl md:text-3xl text-rose-600 mt-2 tabular-nums">
+                <p class="font-sans font-bold text-lg sm:text-xl text-rose-600 mt-1 tabular-nums">
                   {{ getNewLeadsCount() }} New
                 </p>
-                <span class="text-[0.7rem] text-zinc-500 mt-1 block">Awaiting First Outreach</span>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">Awaiting First Outreach</span>
               </div>
 
               <!-- Card 3: Scheduled Inspections & Bookings -->
-              <div class="bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-sm">
-                <div class="flex items-center justify-between">
-                  <span class="text-[0.68rem] font-bold uppercase tracking-wider text-amber-600">Scheduled Tours & Stays</span>
-                  <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-xs">
-                    📅
-                  </span>
-                </div>
-                <p class="font-sans font-bold text-2xl md:text-3xl text-zinc-950 mt-2 tabular-nums">
-                  {{ getScheduledCount() }}
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 block">Scheduled</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">
+                  {{ getScheduledCount() }} Tours
                 </p>
-                <span class="text-[0.7rem] text-zinc-500 mt-1 block">VIP Viewings & Bookings Confirmed</span>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">{{ getStatusCount('In Progress') }} In Progress</span>
               </div>
 
-              <!-- Card 4: Estimated Pipeline Allocation -->
-              <div class="bg-white p-5 rounded-2xl border border-zinc-200/90 shadow-sm">
-                <div class="flex items-center justify-between">
-                  <span class="text-[0.68rem] font-bold uppercase tracking-wider text-emerald-600">Pipeline Scope</span>
-                  <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs">
-                    💎
-                  </span>
-                </div>
-                <p class="font-sans font-bold text-2xl md:text-3xl text-zinc-950 mt-2 tabular-nums">
-                  {{ getInquiryPipelineTotal() }}
+              <!-- Card 4: Closed Inquiries -->
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 block">Completed</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">
+                  {{ getStatusCount('Closed') }} Closed
                 </p>
-                <span class="text-[0.7rem] text-zinc-500 mt-1 block">Total Capital In Play</span>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">{{ getOpenLeadsCount() }} Open Inquiries</span>
               </div>
             </div>
 
@@ -791,7 +774,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   type="text"
                   [ngModel]="leadSearch()"
                   (ngModelChange)="leadSearch.set($event)"
-                  placeholder="Search investor, email, phone, property or requirements..."
+                  placeholder="Search client, email, phone, property or requirements..."
                   class="w-full pl-10 pr-8 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs text-zinc-900 placeholder:text-zinc-400 outline-none focus:border-red-600 focus:bg-white transition-all"
                 />
                 <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -834,11 +817,11 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
             <!-- Leads Table -->
             <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-zinc-600">
+              <div tabindex="0" role="region" aria-label="Client leads table" class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
                   <thead class="bg-zinc-50 text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 border-b border-zinc-200">
                     <tr>
-                      <th class="py-3.5 px-6">Investor / Contact</th>
+                      <th class="py-3.5 px-6">Client / Contact</th>
                       <th class="py-3.5 px-6">Inquiry Category</th>
                       <th class="py-3.5 px-6">Property / Subject</th>
                       <th class="py-3.5 px-6">Capital / Scope</th>
@@ -1008,34 +991,34 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
             </div>
 
             <!-- Top Metric Stats Cards -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-              <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm">
-                <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400 block">Total System Users</span>
-                <p class="font-sans font-bold text-3xl text-zinc-950 mt-1 tabular-nums">{{ allUsers.length }}</p>
-                <span class="text-xs text-emerald-600 font-semibold mt-1 block">✓ All Accounts Indexed</span>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Total Staff Accounts</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">{{ allUsers.length }} Accounts</p>
+                <span class="text-[11px] text-emerald-600 font-semibold mt-0.5 block">All Accounts Indexed</span>
               </div>
-              <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm">
-                <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400 block">Staff & Executives</span>
-                <p class="font-sans font-bold text-3xl text-zinc-950 mt-1 tabular-nums">{{ getStaffCount() }}</p>
-                <span class="text-xs text-zinc-500 mt-1 block">5 Operational Roles</span>
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Active Members</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">{{ getActiveUsersCount() }} Active</p>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">Verified Corporate Access</span>
               </div>
-              <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm">
-                <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400 block">Private Investors</span>
-                <p class="font-sans font-bold text-3xl text-zinc-950 mt-1 tabular-nums">{{ getInvestorCount() }}</p>
-                <span class="text-xs text-purple-600 font-semibold mt-1 block">Tier 1 & Syndicates</span>
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Operational Roles</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">5 Roles</p>
+                <span class="text-[11px] text-blue-600 font-semibold mt-0.5 block">Executive to Facility Desk</span>
               </div>
-              <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm">
-                <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400 block">Security Status</span>
-                <p class="font-sans font-bold text-xl text-emerald-700 mt-2 flex items-center gap-1.5 font-serif">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Active Shield
-                </p>
-                <span class="text-xs text-zinc-400 mt-1 block">RBAC Strict Enforced</span>
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Security Status</span>
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                </div>
+                <p class="font-sans font-bold text-lg sm:text-xl text-emerald-700 mt-1">Active Shield</p>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">RBAC Strict Enforced</span>
               </div>
             </div>
 
             <!-- Sub-Tabs Navigation -->
-            <div class="bg-white p-1.5 rounded-2xl border border-zinc-200 shadow-sm flex items-center gap-1 max-w-xl">
+            <div class="bg-white p-1.5 rounded-2xl border border-zinc-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-1 max-w-xl">
               <button
                 (click)="usersSubTab.set('directory')"
                 class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
@@ -1090,7 +1073,6 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                     <option value="Senior Sales Advisor">Senior Sales Advisor</option>
                     <option value="Hospitality & Short-Stay Desk">Hospitality & Short-Stay Desk</option>
                     <option value="Facility & Property Manager">Facility & Property Manager</option>
-                    <option value="Verified Private Investor">Verified Private Investor</option>
                   </select>
 
                   <!-- Status Filter -->
@@ -1116,7 +1098,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
               <!-- Users Table -->
               <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-                <div class="overflow-x-auto">
+                <div tabindex="0" role="region" aria-label="Staff directory table" class="overflow-x-auto">
                   <table class="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr class="bg-zinc-50 border-b border-zinc-200 text-zinc-400 font-bold uppercase tracking-wider text-[0.65rem]">
@@ -1299,20 +1281,6 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   </div>
                   <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">4 Capabilities Granted</span>
                 </div>
-
-                <div class="p-4 bg-white rounded-2xl border border-zinc-200 shadow-sm flex flex-col justify-between">
-                  <div>
-                    <div class="flex items-center justify-between">
-                      <span class="px-2.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                        Verified Investor
-                      </span>
-                      <span class="text-xs font-bold text-zinc-500">3 Users</span>
-                    </div>
-                    <p class="text-xs font-bold text-zinc-900 mt-2">Private Client Vault</p>
-                    <p class="text-[0.7rem] text-zinc-500 mt-1 leading-relaxed">Restricted access to verified legal title deeds, watermarked architectural drawings & payment ledger receipts.</p>
-                  </div>
-                  <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">4 Capabilities Granted</span>
-                </div>
               </div>
 
               <!-- Interactive Permission Matrix Table -->
@@ -1338,17 +1306,16 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   </div>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div tabindex="0" role="region" aria-label="Roles and permissions matrix" class="overflow-x-auto">
                   <table class="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr class="bg-zinc-100/70 border-b border-zinc-200 text-zinc-600 font-bold uppercase tracking-wider text-[0.65rem]">
-                        <th class="py-3 px-4 min-w-[240px]">Capability / Scope</th>
+                      <tr class="bg-zinc-50 border-b border-zinc-200 text-zinc-400 font-bold uppercase tracking-wider text-[0.65rem]">
+                        <th class="py-3 px-4">Capability / Module</th>
                         <th class="py-3 px-3 text-center">Super Admin</th>
                         <th class="py-3 px-3 text-center">Project Director</th>
                         <th class="py-3 px-3 text-center">Sales Advisor</th>
                         <th class="py-3 px-3 text-center">Hospitality</th>
                         <th class="py-3 px-3 text-center">Facility Mgr</th>
-                        <th class="py-3 px-3 text-center">Investor</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-zinc-100">
@@ -1413,17 +1380,6 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                             <span>{{ p.facilityManager ? '✓ Granted' : '— Denied' }}</span>
                           </button>
                         </td>
-
-                        <!-- Private Investor -->
-                        <td class="py-3 px-3 text-center">
-                          <button
-                            (click)="togglePermission(p, 'investor')"
-                            class="px-2.5 py-1 rounded-lg text-[0.65rem] font-bold transition-all cursor-pointer inline-flex items-center gap-1 border"
-                            [ngClass]="p.investor ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100' : 'bg-zinc-50 text-zinc-400 border-zinc-200 hover:bg-zinc-100'"
-                          >
-                            <span>{{ p.investor ? '✓ Granted' : '— Denied' }}</span>
-                          </button>
-                        </td>
                       </tr>
                     </tbody>
                   </table>
@@ -1460,7 +1416,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
               <!-- Audit Table -->
               <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
-                <div class="overflow-x-auto">
+                <div tabindex="0" role="region" aria-label="Security audit log table" class="overflow-x-auto">
                   <table class="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr class="bg-zinc-50 border-b border-zinc-200 text-zinc-400 font-bold uppercase tracking-wider text-[0.65rem]">
@@ -1507,6 +1463,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
             <app-admin-cms
               (logAction)="onCmsLogAction($event)"
               (showToastMsg)="showToast($event)"
+              (editorModeActive)="cmsEditorActive.set($event)"
             ></app-admin-cms>
           </div>
 
@@ -1522,7 +1479,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
         (click)="closeAddPropertyModal()"
       >
         <div
-          class="bg-white max-w-3xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92vh] text-zinc-900"
+          class="bg-white max-w-3xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92dvh] text-zinc-900"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
@@ -1915,7 +1872,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
         (click)="closeAddProjectModal()"
       >
         <div
-          class="bg-white max-w-3xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92vh] text-zinc-900"
+          class="bg-white max-w-3xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92dvh] text-zinc-900"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
@@ -2262,7 +2219,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
         (click)="closeAddShortStayModal()"
       >
         <div
-          class="bg-white max-w-3xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92vh] text-zinc-900"
+          class="bg-white max-w-3xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92dvh] text-zinc-900"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
@@ -2388,7 +2345,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
             </div>
 
             <!-- Row 4: Capacity -->
-            <div class="grid grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
                   Bedrooms
@@ -2640,7 +2597,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
         (click)="closeViewLeadModal()"
       >
         <div
-          class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] overflow-hidden shadow-2xl border border-zinc-200 flex flex-col"
+          class="bg-white rounded-3xl max-w-xl w-full max-h-[92dvh] overflow-hidden shadow-2xl border border-zinc-200 flex flex-col"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
@@ -2736,7 +2693,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
             <!-- Lifecycle Status Updater -->
             <div>
               <span class="text-[0.65rem] uppercase tracking-wider font-bold text-zinc-400 block mb-1.5">Update Lifecycle Status</span>
-              <div class="grid grid-cols-4 gap-2">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button
                   type="button"
                   *ngFor="let s of ['New', 'In Progress', 'Scheduled', 'Closed']"
@@ -2790,7 +2747,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
         (click)="closeLogLeadModal()"
       >
         <div
-          class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] overflow-hidden shadow-2xl border border-zinc-200 flex flex-col"
+          class="bg-white rounded-3xl max-w-xl w-full max-h-[92dvh] overflow-hidden shadow-2xl border border-zinc-200 flex flex-col"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
@@ -2844,7 +2801,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   required
                   name="logName"
                   [(ngModel)]="newLeadForm.name"
-                  placeholder="e.g. Chief Adeleke Coker"
+                  placeholder="e.g. Babatunde Coker"
                   class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
                 />
               </div>
@@ -2879,7 +2836,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   required
                   name="logEmail"
                   [(ngModel)]="newLeadForm.email"
-                  placeholder="investor@domain.com"
+                  placeholder="client@domain.com"
                   class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
                 />
               </div>
@@ -3004,7 +2961,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
         (click)="closeAddUserModal()"
       >
         <div
-          class="bg-white max-w-xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92vh] text-zinc-900"
+          class="bg-white max-w-xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92dvh] text-zinc-900"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
@@ -3080,7 +3037,6 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   <option value="Senior Sales Advisor">Senior Sales Advisor (Sales Desk)</option>
                   <option value="Hospitality & Short-Stay Desk">Hospitality & Short-Stay Desk</option>
                   <option value="Facility & Property Manager">Facility & Property Manager</option>
-                  <option value="Verified Private Investor">Verified Private Investor</option>
                 </select>
               </div>
 
@@ -3108,7 +3064,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   [(ngModel)]="newUserForm.status"
                   class="w-full px-4 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
                 >
-                  <option value="Active">Active (Immediate Portal Access)</option>
+                  <option value="Active">Active (Immediate Console Access)</option>
                   <option value="Pending Approval">Pending Approval (Email Verification Required)</option>
                   <option value="Suspended">Suspended (Locked)</option>
                 </select>
@@ -3122,7 +3078,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   type="text"
                   name="userTier"
                   [(ngModel)]="newUserForm.tier"
-                  placeholder="e.g. Tier 1 Investor / Senior Specialist"
+                  placeholder="e.g. Senior Sales Specialist"
                   class="w-full px-4 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600"
                 />
               </div>
@@ -3157,7 +3113,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
         (click)="closeEditUserModal()"
       >
         <div
-          class="bg-white max-w-xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92vh] text-zinc-900"
+          class="bg-white max-w-xl w-full my-auto rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden relative flex flex-col max-h-[92dvh] text-zinc-900"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
@@ -3230,7 +3186,6 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   <option value="Senior Sales Advisor">Senior Sales Advisor</option>
                   <option value="Hospitality & Short-Stay Desk">Hospitality & Short-Stay Desk</option>
                   <option value="Facility & Property Manager">Facility & Property Manager</option>
-                  <option value="Verified Private Investor">Verified Private Investor</option>
                 </select>
               </div>
 
@@ -3318,6 +3273,7 @@ export class AdminComponent {
 
   sidebarOpen = signal<boolean>(true);
   activeModule = signal<AdminModule>('overview');
+  cmsEditorActive = signal<boolean>(false);
 
   allProps = [...properties];
   allProjects = [...projects];
@@ -3462,18 +3418,18 @@ export class AdminComponent {
     notes: string;
     source: string;
   } = {
-    type: 'Property Inquiry',
-    name: '',
-    email: '',
-    phone: '',
-    property: '',
-    budget: '',
-    preferredDate: '',
-    serviceCategory: '',
-    status: 'New',
-    notes: '',
-    source: 'Direct Call / Office Walk-in'
-  };
+      type: 'Property Inquiry',
+      name: '',
+      email: '',
+      phone: '',
+      property: '',
+      budget: '',
+      preferredDate: '',
+      serviceCategory: '',
+      status: 'New',
+      notes: '',
+      source: 'Direct Call / Office Walk-in'
+    };
 
   filteredLeads(): Lead[] {
     const q = this.leadSearch().toLowerCase().trim();
@@ -3500,6 +3456,33 @@ export class AdminComponent {
     return this.allLeads.filter(l => l.type === type).length;
   }
 
+  getTotalPortfolioCompact(): string {
+    const total = this.allProps.reduce((sum, p) => sum + (p.price || 0), 0);
+    if (total >= 1_000_000_000) {
+      return `₦${(total / 1_000_000_000).toFixed(1)}B`;
+    }
+    if (total >= 1_000_000) {
+      return `₦${Math.round(total / 1_000_000)}M`;
+    }
+    return this.naira(total);
+  }
+
+  getOpenLeadsCount(): number {
+    return this.allLeads.filter(l => l.status !== 'Closed').length;
+  }
+
+  getCompletedProjectsCount(): number {
+    return this.allProjects.filter(p => p.statusType === 'completed' || p.progress === 100).length;
+  }
+
+  getAvgSuiteRate(): string {
+    if (!this.allSuites.length) return this.naira(0);
+    const avg = Math.round(
+      this.allSuites.reduce((sum, s) => sum + (s.rate || 0), 0) / this.allSuites.length
+    );
+    return this.naira(avg);
+  }
+
   getNewLeadsCount(): number {
     return this.allLeads.filter(l => l.status === 'New').length;
   }
@@ -3512,8 +3495,8 @@ export class AdminComponent {
     return this.allLeads.filter(l => l.status === st).length;
   }
 
-  getInquiryPipelineTotal(): string {
-    return '₦8.45B';
+  getActiveLeadCategoriesCount(): number {
+    return new Set(this.allLeads.map(l => l.type)).size;
   }
 
   resetLeadFilters() {
@@ -3669,6 +3652,9 @@ export class AdminComponent {
 
   selectModule(mod: AdminModule) {
     this.activeModule.set(mod);
+    if (mod !== 'content') {
+      this.cmsEditorActive.set(false);
+    }
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       this.sidebarOpen.set(false);
     }
@@ -4114,14 +4100,14 @@ export class AdminComponent {
     status: UserStatus;
     tier: string;
   } = {
-    name: '',
-    email: '',
-    phone: '',
-    role: 'Senior Sales Advisor',
-    department: 'Sales & Marketing',
-    status: 'Active',
-    tier: 'Executive Sales Specialist'
-  };
+      name: '',
+      email: '',
+      phone: '',
+      role: 'Senior Sales Advisor',
+      department: 'Sales & Marketing',
+      status: 'Active',
+      tier: 'Executive Sales Specialist'
+    };
 
   editUserForm: {
     name: string;
@@ -4132,21 +4118,17 @@ export class AdminComponent {
     status: UserStatus;
     tier: string;
   } = {
-    name: '',
-    email: '',
-    phone: '',
-    role: 'Senior Sales Advisor',
-    department: '',
-    status: 'Active',
-    tier: ''
-  };
+      name: '',
+      email: '',
+      phone: '',
+      role: 'Senior Sales Advisor',
+      department: '',
+      status: 'Active',
+      tier: ''
+    };
 
-  getStaffCount(): number {
-    return this.allUsers.filter(u => u.role !== 'Verified Private Investor').length;
-  }
-
-  getInvestorCount(): number {
-    return this.allUsers.filter(u => u.role === 'Verified Private Investor').length;
+  getActiveUsersCount(): number {
+    return this.allUsers.filter(u => u.status === 'Active').length;
   }
 
   filteredUsers(): AppUser[] {
@@ -4185,8 +4167,6 @@ export class AdminComponent {
         return 'bg-amber-50 text-amber-700 border-amber-200';
       case 'Facility & Property Manager':
         return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'Verified Private Investor':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
       default:
         return 'bg-zinc-50 text-zinc-700 border-zinc-200';
     }
@@ -4235,7 +4215,7 @@ export class AdminComponent {
       role: this.newUserForm.role,
       department: this.newUserForm.department || 'General Operations',
       status: this.newUserForm.status,
-      tier: this.newUserForm.tier || (this.newUserForm.role === 'Verified Private Investor' ? 'Tier 1 Investor' : 'Corporate Staff'),
+      tier: this.newUserForm.tier || 'Corporate Staff',
       joinedDate: 'Oct 2026',
       lastLogin: 'Never',
       avatarColor: randomColor
@@ -4378,7 +4358,7 @@ export class AdminComponent {
 
   togglePermission(
     p: PermissionItem,
-    roleKey: 'superAdmin' | 'projectDirector' | 'salesAdvisor' | 'hospitalityDesk' | 'facilityManager' | 'investor'
+    roleKey: 'superAdmin' | 'projectDirector' | 'salesAdvisor' | 'hospitalityDesk' | 'facilityManager'
   ) {
     if (roleKey === 'superAdmin') {
       this.showToast('Super Admin permissions are foundational and cannot be revoked.');
@@ -4414,7 +4394,6 @@ export class AdminComponent {
         p.salesAdvisor = orig.salesAdvisor;
         p.hospitalityDesk = orig.hospitalityDesk;
         p.facilityManager = orig.facilityManager;
-        p.investor = orig.investor;
       }
     });
     permissions.splice(0, permissions.length, ...this.allPermissions);

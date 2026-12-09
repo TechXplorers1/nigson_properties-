@@ -12,28 +12,41 @@ import { CmsService } from '../../services/cms.service';
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule, SubpageHeroComponent],
   template: `
-    <div class="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
-      <app-subpage-hero
-        [kicker]="cms.hero.kicker"
-        [title]="cms.hero.title"
-        [highlight]="cms.hero.highlight"
-        [subtitle]="cms.hero.subtitle"
-        [breadcrumbs]="[{ label: 'Properties' }]"
-        [bgImage]="cms.hero.bgImage"
-      >
-        <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-300 font-medium">
-          <span *ngFor="let b of cms.hero.badges" class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> {{ b }}
-          </span>
-        </div>
-      </app-subpage-hero>
+    <div class="min-h-dvh bg-white text-zinc-900 font-sans flex flex-col">
+      <div *ngIf="cmsService.isSectionVisible('properties', 'hero')">
+        <app-subpage-hero
+          [kicker]="cms.hero.kicker"
+          [title]="cms.hero.title"
+          [highlight]="cms.hero.highlight"
+          [subtitle]="cms.hero.subtitle"
+          [breadcrumbs]="[{ label: 'Properties' }]"
+          [bgImage]="cms.hero.bgImage"
+        >
+          <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-300 font-medium">
+            <span *ngFor="let b of cms.hero.badges" class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> {{ b }}
+            </span>
+          </div>
+        </app-subpage-hero>
+      </div>
 
-      <main class="flex-1 mx-auto max-w-7xl px-6 md:px-12 py-12 w-full">
+      <main class="flex-1 mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-8 sm:py-12 w-full">
+        <!-- Hub Header -->
+        <div
+          id="hub-header"
+          *ngIf="cmsService.isSectionVisible('properties', 'hubHeader')"
+          class="mb-6 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4"
+        >
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl md:text-4xl font-medium text-zinc-950">{{ cms.hubHeader.title }}</h2>
+            <p class="mt-1.5 text-sm text-zinc-500 max-w-2xl">{{ cms.hubHeader.subtitle }}</p>
+          </div>
+        </div>
         <!-- Sticky Filter Bar -->
-        <div class="sticky top-20 z-30 rounded-2xl border border-zinc-200/90 bg-white/95 p-5 shadow-lg backdrop-blur-md mb-10">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-zinc-100">
+        <div class="lg:sticky lg:top-[68px] z-30 rounded-2xl border border-zinc-200/90 bg-white/95 p-4 sm:p-5 shadow-lg backdrop-blur-md mb-8 sm:mb-10">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-zinc-100">
             <!-- Search Input -->
-            <div class="relative flex-1 max-w-md">
+            <div class="relative flex-1 lg:max-w-md w-full">
               <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
               <input
                 type="text"
@@ -74,9 +87,9 @@ import { CmsService } from '../../services/cms.service';
                 class="rounded border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs outline-none focus:border-red-600"
               >
                 <option value="All">All Bedrooms</option>
+                <option value="3">3+ Bedrooms</option>
                 <option value="4">4+ Bedrooms</option>
                 <option value="5">5+ Bedrooms</option>
-                <option value="6">6+ Bedrooms</option>
               </select>
 
               <!-- Status Filter -->
@@ -139,8 +152,8 @@ import { CmsService } from '../../services/cms.service';
             class="lux-card group bg-white border border-zinc-200/90 rounded-sm overflow-hidden flex flex-col justify-between"
           >
             <div>
-              <div class="relative aspect-[4/3] overflow-hidden bg-zinc-950">
-                <img [src]="p.image" [alt]="p.title" loading="lazy" class="zoom-img h-full w-full object-cover" />
+              <div class="relative aspect-[4/3] overflow-hidden bg-zinc-950 group/media">
+                <img [src]="getCardPhoto(p)" [alt]="p.title" class="zoom-img h-full w-full object-cover" />
                 <div class="absolute left-4 top-4 flex gap-2">
                   <span class="flex items-center gap-1 bg-white/95 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.15em] text-zinc-900 shadow-sm">
                     {{ p.location }}
@@ -152,7 +165,43 @@ import { CmsService } from '../../services/cms.service';
                     {{ p.status }}
                   </span>
                 </div>
+                @if (getCardPhotos(p).length > 1) {
+                  <button
+                    type="button"
+                    (click)="cycleCardPhoto($event, p, -1)"
+                    class="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center text-lg leading-none transition-colors shadow-md"
+                    aria-label="Previous property photo"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cycleCardPhoto($event, p, 1)"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center text-lg leading-none transition-colors shadow-md"
+                    aria-label="Next property photo"
+                  >
+                    ›
+                  </button>
+                  <span class="absolute bottom-3 left-3 z-10 bg-black/70 backdrop-blur-sm text-white text-[0.62rem] font-bold uppercase tracking-widest px-2.5 py-1 rounded">
+                    Photo {{ getCardPhotoIdx(p) + 1 }} / {{ getCardPhotos(p).length }}
+                  </span>
+                }
               </div>
+              @if (getCardPhotos(p).length > 1) {
+                <div class="flex items-center gap-1.5 overflow-x-auto p-1.5 bg-zinc-950 border-t border-zinc-800/80">
+                  @for (img of getCardPhotos(p); track img; let idx = $index) {
+                    <button
+                      type="button"
+                      (click)="setCardPhoto($event, p, idx)"
+                      class="relative shrink-0 w-16 h-11 overflow-hidden rounded border transition-all"
+                      [ngClass]="getCardPhotoIdx(p) === idx ? 'border-red-500 ring-1 ring-red-500 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'"
+                      [attr.aria-label]="'View photo ' + (idx + 1) + ' for ' + p.title"
+                    >
+                      <img [src]="img" [alt]="p.title + ' photo ' + (idx + 1)" loading="lazy" class="w-full h-full object-cover" />
+                    </button>
+                  }
+                </div>
+              }
 
               <div class="p-6">
                 <p class="text-[0.65rem] uppercase tracking-[0.25em] text-zinc-400 font-semibold">{{ p.category }}</p>
@@ -178,7 +227,7 @@ import { CmsService } from '../../services/cms.service';
                 <span class="text-xs text-zinc-400">{{ p.titleDeed?.includes('Federal') ? 'Federal C of O' : 'Governor Consent' }}</span>
               </div>
 
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   (click)="modalService.openInspection(p)"
                   class="btn-sweep py-2.5 text-center text-xs font-bold uppercase tracking-wider bg-zinc-950 text-white hover:bg-red-600 rounded transition-colors"
@@ -202,13 +251,49 @@ import { CmsService } from '../../services/cms.service';
             *ngFor="let p of filtered()"
             class="group bg-white border border-zinc-200/90 rounded-sm overflow-hidden flex flex-col md:flex-row hover:border-red-500/40 hover:shadow-lg transition-all"
           >
-            <div class="relative md:w-80 md:shrink-0 aspect-[4/3] md:aspect-auto overflow-hidden bg-zinc-950">
-              <img [src]="p.image" [alt]="p.title" loading="lazy" class="zoom-img h-full w-full object-cover" />
-              <div class="absolute left-3 top-3">
+            <div class="relative md:w-80 md:shrink-0 aspect-[4/3] md:aspect-auto overflow-hidden bg-zinc-950 group/media">
+              <img [src]="getCardPhoto(p)" [alt]="p.title" class="zoom-img h-full w-full object-cover" />
+              <div class="absolute left-3 top-3 flex items-center gap-1.5">
                 <span class="px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider bg-red-600 text-white rounded">
                   {{ p.status }}
                 </span>
+                @if (getCardPhotos(p).length > 1) {
+                  <span class="px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider bg-black/70 text-white rounded">
+                    {{ getCardPhotoIdx(p) + 1 }} / {{ getCardPhotos(p).length }}
+                  </span>
+                }
               </div>
+              @if (getCardPhotos(p).length > 1) {
+                <button
+                  type="button"
+                  (click)="cycleCardPhoto($event, p, -1)"
+                  class="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center text-base leading-none transition-colors shadow"
+                  aria-label="Previous property photo"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  (click)="cycleCardPhoto($event, p, 1)"
+                  class="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center text-base leading-none transition-colors shadow"
+                  aria-label="Next property photo"
+                >
+                  ›
+                </button>
+                <div class="absolute inset-x-0 bottom-0 z-10 p-1.5 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex items-center gap-1.5 overflow-x-auto">
+                  @for (img of getCardPhotos(p); track img; let idx = $index) {
+                    <button
+                      type="button"
+                      (click)="setCardPhoto($event, p, idx)"
+                      class="relative shrink-0 w-12 h-8 overflow-hidden rounded border transition-all"
+                      [ngClass]="getCardPhotoIdx(p) === idx ? 'border-red-500 opacity-100' : 'border-white/25 opacity-65 hover:opacity-100'"
+                      [attr.aria-label]="'View photo ' + (idx + 1) + ' for ' + p.title"
+                    >
+                      <img [src]="img" [alt]="p.title + ' photo ' + (idx + 1)" loading="lazy" class="w-full h-full object-cover" />
+                    </button>
+                  }
+                </div>
+              }
             </div>
 
             <div class="p-6 flex-1 flex flex-col justify-between">
@@ -252,6 +337,32 @@ import { CmsService } from '../../services/cms.service';
             </div>
           </article>
         </div>
+
+        <!-- Off-Market CTA Banner -->
+        <section
+          id="cta-banner"
+          *ngIf="cmsService.isSectionVisible('properties', 'ctaBanner')"
+          class="mt-12 sm:mt-16 relative rounded-3xl overflow-hidden bg-zinc-950 text-white p-6 sm:p-8 md:p-14 shadow-xl border border-zinc-800"
+        >
+          <img
+            [src]="cms.ctaBanner.bgImage || '/assets/villa.jpg'"
+            [alt]="cms.ctaBanner.title"
+            class="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
+          />
+          <div class="relative z-10 max-w-2xl space-y-4">
+            <span class="text-xs font-bold uppercase tracking-widest text-red-500 block">Private Client Advisory</span>
+            <h2 class="font-serif text-3xl md:text-4xl font-medium leading-tight">{{ cms.ctaBanner.title }}</h2>
+            <p class="text-sm text-zinc-300 font-light leading-relaxed">{{ cms.ctaBanner.subtitle }}</p>
+            <div class="pt-2">
+              <button
+                (click)="modalService.openInspection()"
+                class="btn-sweep px-7 py-3.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-widest rounded transition-all cursor-pointer"
+              >
+                {{ cms.ctaBanner.buttonText || 'Request VIP Advisory Consultation' }}
+              </button>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   `
@@ -271,12 +382,42 @@ export class PropertiesHubComponent {
   selectedStatus = 'All';
   sortBy = 'featured';
   viewMode = signal<'grid' | 'list'>('grid');
+  cardPhotoIndex = signal<Record<string, number>>({});
 
-  categories = ['All', 'Waterfront Penthouses', 'Smart Terraces', 'Luxury Villas'];
-  locations = ['Banana Island', 'Ikoyi', 'Lekki Phase 1', 'Eko Atlantic'];
+  categories = ['All', 'Smart Terraces', 'Luxury Villas'];
+  locations = ['Lekki (Ologolo)', 'Lekki (Aro-Ologolo)', 'Lekki (Osapa)', 'Banana Island'];
 
   naira = naira;
   waLink = waLink;
+
+  getCardPhotos(p: (typeof properties)[number]): string[] {
+    return Array.from(new Set([p.image, ...(p.gallery || [])].filter(Boolean)));
+  }
+
+  getCardPhotoIdx(p: (typeof properties)[number]): number {
+    const photos = this.getCardPhotos(p);
+    if (!photos.length) return 0;
+    const raw = this.cardPhotoIndex()[p.id] ?? 0;
+    return ((raw % photos.length) + photos.length) % photos.length;
+  }
+
+  getCardPhoto(p: (typeof properties)[number]): string {
+    const photos = this.getCardPhotos(p);
+    return photos[this.getCardPhotoIdx(p)] || p.image;
+  }
+
+  setCardPhoto(event: Event, p: (typeof properties)[number], idx: number) {
+    event.preventDefault();
+    event.stopPropagation();
+    const photos = this.getCardPhotos(p);
+    if (!photos.length) return;
+    const normalized = ((idx % photos.length) + photos.length) % photos.length;
+    this.cardPhotoIndex.update(curr => ({ ...curr, [p.id]: normalized }));
+  }
+
+  cycleCardPhoto(event: Event, p: (typeof properties)[number], delta: number) {
+    this.setCardPhoto(event, p, this.getCardPhotoIdx(p) + delta);
+  }
 
   filtered(): Property[] {
     return this.allProperties

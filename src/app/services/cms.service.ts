@@ -299,7 +299,7 @@ export const DEFAULT_CMS_CONTENT: CmsContent = {
       title: 'Explore 7 Core',
       highlight: 'Capabilities',
       subtitle:
-        'Click on each capability tab to explore how Nigson safeguards investments across the property value chain.',
+        'Hover over each capability to explore how Nigson safeguards investments across the property value chain.',
       items: [
         {
           num: '01',
@@ -476,25 +476,25 @@ export const DEFAULT_CMS_CONTENT: CmsContent = {
 
   projects: {
     hero: {
-      kicker: 'Track Record & Pipeline',
-      title: 'Project',
-      highlight: 'Portfolio',
+      kicker: 'Masterplan & Infrastructure',
+      title: 'Master',
+      highlight: 'Developments',
       subtitle:
-        'Showcasing our completed architectural landmarks across Lekki, Banana Island, and Ikoyi, alongside next-generation master-planned and ongoing developments.',
-      bgImage: '/assets/projects/whitesand-1.jpg',
-      badges: ['6 Landmark Completed Deliveries', '100% Sold Out Track Record', 'Prime Lekki, Banana Island & Ikoyi']
+        'Large-scale master-planned estates, coastal infrastructure, and high-rise developments across Lagos — distinct from our individual residence listings.',
+      bgImage: '/assets/community.jpg',
+      badges: ['Master-Planned & Infrastructure Portfolio', '100% Delivered Infrastructure Phases', 'Prime Ibeju-Lekki & Ikoyi Corridors']
     },
     stats: {
-      units: '440+',
-      unitsLabel: 'Total Portfolio Units',
-      unitsSub: 'Across 8 High-Yield Developments',
+      units: '500+',
+      unitsLabel: 'Masterplan Capacity',
+      unitsSub: 'Across 4 Flagship Developments',
       rate: '100%',
-      rateLabel: 'Sold Out Track Record',
-      rateSub: 'Across All Completed Phases'
+      rateLabel: 'Delivery Track Record',
+      rateSub: 'Across All Completed Infrastructure Phases'
     },
     matrixHeader: {
       title: 'Master Developments Matrix',
-      subtitle: 'Discover our pipeline of current landmark projects and delivered architectural enclaves.'
+      subtitle: 'Explore our master-planned estates, marine infrastructure, and ongoing high-rise developments.'
     }
   },
 
@@ -745,43 +745,161 @@ export const DEFAULT_CMS_CONTENT: CmsContent = {
   }
 };
 
+export type CmsPageKey = keyof CmsContent;
+
+export interface CmsPageMeta {
+  status: 'published' | 'draft';
+  updatedAt: string;
+  hiddenSections: Record<string, boolean>;
+  draftHiddenSections: Record<string, boolean>;
+}
+
+export type CmsMetaMap = Record<CmsPageKey, CmsPageMeta>;
+
 const STORAGE_KEY_CMS = 'nigson_cms_content';
+const STORAGE_KEY_CMS_DRAFT = 'nigson_cms_draft';
+const STORAGE_KEY_CMS_META = 'nigson_cms_meta';
+
+function formatCmsTimestamp(date: Date = new Date()): string {
+  return date.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function createDefaultMeta(): CmsMetaMap {
+  const now = formatCmsTimestamp();
+  const makeEntry = (): CmsPageMeta => ({
+    status: 'published',
+    updatedAt: now,
+    hiddenSections: {},
+    draftHiddenSections: {}
+  });
+  return {
+    home: makeEntry(),
+    properties: makeEntry(),
+    shortStay: makeEntry(),
+    projects: makeEntry(),
+    services: makeEntry(),
+    about: makeEntry(),
+    contact: makeEntry()
+  };
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class CmsService {
-  readonly cmsData = signal<CmsContent>(this.loadStoredContent());
+  readonly isPreviewFrame =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('preview') === '1';
+
+  readonly publishedData = signal<CmsContent>(this.loadContentKey(STORAGE_KEY_CMS));
+  readonly draftData = signal<CmsContent>(this.loadDraftInitial());
+  readonly pageMeta = signal<CmsMetaMap>(this.loadStoredMeta());
+
+  // Public pages read published data; ?preview=1 iframes read live draft data
+  readonly cmsData = signal<CmsContent>(
+    this.isPreviewFrame ? this.draftData() : this.publishedData()
+  );
 
   constructor() {
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', (event) => {
         if (event.key === STORAGE_KEY_CMS && event.newValue) {
           try {
-            const parsed = JSON.parse(event.newValue);
-            this.cmsData.set(this.mergeWithDefaults(parsed));
+            const parsed = this.mergeWithDefaults(JSON.parse(event.newValue));
+            this.publishedData.set(parsed);
+            if (!this.isPreviewFrame) {
+              this.cmsData.set(parsed);
+            }
           } catch (e) {
-            console.warn('Failed to parse updated CMS storage data', e);
+            console.warn('Failed to parse updated published CMS data', e);
+          }
+        } else if (event.key === STORAGE_KEY_CMS_DRAFT && event.newValue) {
+          try {
+            const parsed = this.mergeWithDefaults(JSON.parse(event.newValue));
+            this.draftData.set(parsed);
+            if (this.isPreviewFrame) {
+              this.cmsData.set(parsed);
+            }
+          } catch (e) {
+            console.warn('Failed to parse updated draft CMS data', e);
+          }
+        } else if (event.key === STORAGE_KEY_CMS_META && event.newValue) {
+          try {
+            this.pageMeta.set(this.mergeMetaWithDefaults(JSON.parse(event.newValue)));
+          } catch (e) {
+            console.warn('Failed to parse updated CMS meta', e);
           }
         }
       });
     }
   }
 
-  private loadStoredContent(): CmsContent {
+  private loadContentKey(key: string): CmsContent {
     if (typeof window === 'undefined') {
-      return DEFAULT_CMS_CONTENT;
+      return JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT));
     }
     try {
-      const stored = localStorage.getItem(STORAGE_KEY_CMS);
+      const stored = localStorage.getItem(key);
       if (stored) {
-        const parsed = JSON.parse(stored);
-        return this.mergeWithDefaults(parsed);
+        return this.mergeWithDefaults(JSON.parse(stored));
       }
     } catch (e) {
       console.warn('Error loading CMS data from storage', e);
     }
-    return DEFAULT_CMS_CONTENT;
+    return JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT));
+  }
+
+  private loadDraftInitial(): CmsContent {
+    if (typeof window === 'undefined') {
+      return JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT));
+    }
+    const storedDraft = localStorage.getItem(STORAGE_KEY_CMS_DRAFT);
+    if (storedDraft) {
+      try {
+        return this.mergeWithDefaults(JSON.parse(storedDraft));
+      } catch {
+        // Fallback to published
+      }
+    }
+    return JSON.parse(JSON.stringify(this.loadContentKey(STORAGE_KEY_CMS)));
+  }
+
+  private loadStoredMeta(): CmsMetaMap {
+    const defaults = createDefaultMeta();
+    if (typeof window === 'undefined') {
+      return defaults;
+    }
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY_CMS_META);
+      if (stored) {
+        return this.mergeMetaWithDefaults(JSON.parse(stored));
+      }
+    } catch (e) {
+      console.warn('Error loading CMS meta from storage', e);
+    }
+    return defaults;
+  }
+
+  private mergeMetaWithDefaults(saved: any): CmsMetaMap {
+    const defaults = createDefaultMeta();
+    const keys: CmsPageKey[] = ['home', 'properties', 'shortStay', 'projects', 'services', 'about', 'contact'];
+    const result = { ...defaults };
+    for (const k of keys) {
+      if (saved && saved[k]) {
+        result[k] = {
+          status: saved[k].status === 'draft' ? 'draft' : 'published',
+          updatedAt: saved[k].updatedAt || defaults[k].updatedAt,
+          hiddenSections: saved[k].hiddenSections || {},
+          draftHiddenSections: saved[k].draftHiddenSections || saved[k].hiddenSections || {}
+        };
+      }
+    }
+    return result;
   }
 
   private mergeWithDefaults(saved: any): CmsContent {
@@ -824,13 +942,25 @@ export class CmsService {
         hero: { ...DEFAULT_CMS_CONTENT.shortStay.hero, ...(saved?.shortStay?.hero || {}) },
         conciergeBanner: { ...DEFAULT_CMS_CONTENT.shortStay.conciergeBanner, ...(saved?.shortStay?.conciergeBanner || {}) }
       },
-      projects: {
-        ...DEFAULT_CMS_CONTENT.projects,
-        ...(saved?.projects || {}),
-        hero: { ...DEFAULT_CMS_CONTENT.projects.hero, ...(saved?.projects?.hero || {}) },
-        stats: { ...DEFAULT_CMS_CONTENT.projects.stats, ...(saved?.projects?.stats || {}) },
-        matrixHeader: { ...DEFAULT_CMS_CONTENT.projects.matrixHeader, ...(saved?.projects?.matrixHeader || {}) }
-      },
+      projects: (() => {
+        const mergedHero = { ...DEFAULT_CMS_CONTENT.projects.hero, ...(saved?.projects?.hero || {}) };
+        if (mergedHero.bgImage === '/assets/projects/whitesand-1.jpg') {
+          mergedHero.bgImage = DEFAULT_CMS_CONTENT.projects.hero.bgImage;
+        }
+        const mergedStats = { ...DEFAULT_CMS_CONTENT.projects.stats, ...(saved?.projects?.stats || {}) };
+        if (mergedStats.units === '440+' && mergedStats.unitsSub === 'Across 8 High-Yield Developments') {
+          mergedStats.units = DEFAULT_CMS_CONTENT.projects.stats.units;
+          mergedStats.unitsLabel = DEFAULT_CMS_CONTENT.projects.stats.unitsLabel;
+          mergedStats.unitsSub = DEFAULT_CMS_CONTENT.projects.stats.unitsSub;
+        }
+        return {
+          ...DEFAULT_CMS_CONTENT.projects,
+          ...(saved?.projects || {}),
+          hero: mergedHero,
+          stats: mergedStats,
+          matrixHeader: { ...DEFAULT_CMS_CONTENT.projects.matrixHeader, ...(saved?.projects?.matrixHeader || {}) }
+        };
+      })(),
       services: {
         ...DEFAULT_CMS_CONTENT.services,
         ...(saved?.services || {}),
@@ -873,56 +1003,179 @@ export class CmsService {
     };
   }
 
-  updatePage<K extends keyof CmsContent>(pageKey: K, updatedData: Partial<CmsContent[K]>): void {
-    const current = this.cmsData();
+  isSectionVisible(pageKey: CmsPageKey, sectionId: string): boolean {
+    const meta = this.pageMeta()[pageKey];
+    if (!meta) return true;
+    const map = this.isPreviewFrame ? meta.draftHiddenSections : meta.hiddenSections;
+    return !map?.[sectionId];
+  }
+
+  isDraftSectionVisible(pageKey: CmsPageKey, sectionId: string): boolean {
+    const meta = this.pageMeta()[pageKey];
+    return !meta?.draftHiddenSections?.[sectionId];
+  }
+
+  toggleDraftSectionVisibility(pageKey: CmsPageKey, sectionId: string): boolean {
+    const currentMeta = this.pageMeta();
+    const pageEntry = currentMeta[pageKey];
+    const currentHidden = Boolean(pageEntry.draftHiddenSections?.[sectionId]);
+    const nextVisible = currentHidden;
+    const updatedDraftHidden = {
+      ...(pageEntry.draftHiddenSections || {}),
+      [sectionId]: !nextVisible
+    };
+    const nextMeta: CmsMetaMap = {
+      ...currentMeta,
+      [pageKey]: {
+        ...pageEntry,
+        status: 'draft',
+        updatedAt: formatCmsTimestamp(),
+        draftHiddenSections: updatedDraftHidden
+      }
+    };
+    this.saveMetaAndNotify(nextMeta);
+    return nextVisible;
+  }
+
+  updateDraftPage<K extends CmsPageKey>(pageKey: K, updatedData: Partial<CmsContent[K]>, markAsDraft = true): void {
+    const currentDraft = this.draftData();
+    const newDraft: CmsContent = {
+      ...currentDraft,
+      [pageKey]: {
+        ...currentDraft[pageKey],
+        ...updatedData
+      }
+    };
+    this.saveDraftAndNotify(newDraft);
+
+    if (markAsDraft) {
+      const currentMeta = this.pageMeta();
+      const nextMeta: CmsMetaMap = {
+        ...currentMeta,
+        [pageKey]: {
+          ...currentMeta[pageKey],
+          status: 'draft',
+          updatedAt: formatCmsTimestamp()
+        }
+      };
+      this.saveMetaAndNotify(nextMeta);
+    }
+  }
+
+  updatePage<K extends CmsPageKey>(pageKey: K, updatedData: Partial<CmsContent[K]>): void {
+    const currentPub = this.publishedData();
     const mergedPage = {
-      ...current[pageKey],
+      ...currentPub[pageKey],
       ...updatedData
     };
-    const newContent: CmsContent = {
-      ...current,
+    const newPublished: CmsContent = {
+      ...currentPub,
       [pageKey]: mergedPage
     };
-    this.saveAndNotify(newContent);
+    this.saveAndNotify(newPublished);
+
+    const currentDraft = this.draftData();
+    const newDraft: CmsContent = {
+      ...currentDraft,
+      [pageKey]: JSON.parse(JSON.stringify(mergedPage))
+    };
+    this.saveDraftAndNotify(newDraft);
+
+    const currentMeta = this.pageMeta();
+    const pageMeta = currentMeta[pageKey];
+    const nextMeta: CmsMetaMap = {
+      ...currentMeta,
+      [pageKey]: {
+        status: 'published',
+        updatedAt: formatCmsTimestamp(),
+        hiddenSections: { ...(pageMeta?.draftHiddenSections || {}) },
+        draftHiddenSections: { ...(pageMeta?.draftHiddenSections || {}) }
+      }
+    };
+    this.saveMetaAndNotify(nextMeta);
   }
 
   updateAll(fullContent: CmsContent): void {
     this.saveAndNotify(fullContent);
+    this.saveDraftAndNotify(JSON.parse(JSON.stringify(fullContent)));
   }
 
-  resetPage(pageKey: keyof CmsContent): void {
-    const current = this.cmsData();
-    const newContent: CmsContent = {
-      ...current,
-      [pageKey]: JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT[pageKey]))
+  resetPage(pageKey: CmsPageKey): void {
+    const freshPage = JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT[pageKey]));
+    const currentPub = this.publishedData();
+    const newPublished: CmsContent = {
+      ...currentPub,
+      [pageKey]: freshPage
     };
-    this.saveAndNotify(newContent);
+    this.saveAndNotify(newPublished);
+
+    const currentDraft = this.draftData();
+    const newDraft: CmsContent = {
+      ...currentDraft,
+      [pageKey]: JSON.parse(JSON.stringify(freshPage))
+    };
+    this.saveDraftAndNotify(newDraft);
+
+    const currentMeta = this.pageMeta();
+    const nextMeta: CmsMetaMap = {
+      ...currentMeta,
+      [pageKey]: {
+        status: 'published',
+        updatedAt: formatCmsTimestamp(),
+        hiddenSections: {},
+        draftHiddenSections: {}
+      }
+    };
+    this.saveMetaAndNotify(nextMeta);
   }
 
   resetAll(): void {
-    this.saveAndNotify(JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT)));
+    const fresh = JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT));
+    this.saveAndNotify(fresh);
+    this.saveDraftAndNotify(JSON.parse(JSON.stringify(fresh)));
+    this.saveMetaAndNotify(createDefaultMeta());
   }
 
   private saveAndNotify(content: CmsContent): void {
-    this.cmsData.set(content);
+    this.publishedData.set(content);
+    if (!this.isPreviewFrame) {
+      this.cmsData.set(content);
+    }
+    this.persistAndBroadcast(STORAGE_KEY_CMS, content);
+  }
+
+  private saveDraftAndNotify(content: CmsContent): void {
+    this.draftData.set(content);
+    if (this.isPreviewFrame) {
+      this.cmsData.set(content);
+    }
+    this.persistAndBroadcast(STORAGE_KEY_CMS_DRAFT, content);
+  }
+
+  private saveMetaAndNotify(meta: CmsMetaMap): void {
+    this.pageMeta.set(meta);
+    this.persistAndBroadcast(STORAGE_KEY_CMS_META, meta);
+  }
+
+  private persistAndBroadcast(key: string, payload: unknown): void {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(STORAGE_KEY_CMS, JSON.stringify(content));
-        // Dispatch synthetic storage event for same-window iframes
+        const serialized = JSON.stringify(payload);
+        localStorage.setItem(key, serialized);
         window.dispatchEvent(
           new StorageEvent('storage', {
-            key: STORAGE_KEY_CMS,
-            newValue: JSON.stringify(content)
+            key,
+            newValue: serialized
           })
         );
       } catch (e) {
-        console.warn('Failed to persist CMS content', e);
+        console.warn(`Failed to persist CMS key "${key}"`, e);
       }
     }
   }
 
   exportJson(): string {
-    return JSON.stringify(this.cmsData(), null, 2);
+    return JSON.stringify(this.publishedData(), null, 2);
   }
 
   importJson(json: string): boolean {
@@ -930,6 +1183,7 @@ export class CmsService {
       const parsed = JSON.parse(json);
       const merged = this.mergeWithDefaults(parsed);
       this.saveAndNotify(merged);
+      this.saveDraftAndNotify(JSON.parse(JSON.stringify(merged)));
       return true;
     } catch {
       return false;

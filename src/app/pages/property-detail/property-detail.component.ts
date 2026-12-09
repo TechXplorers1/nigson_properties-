@@ -9,19 +9,19 @@ import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../
   standalone: true,
   imports: [CommonModule, RouterLink],
   template: `
-    <div *ngIf="property()" class="min-h-screen bg-white text-zinc-900 font-sans flex flex-col pt-20">
+    <div *ngIf="property()" class="min-h-dvh bg-white text-zinc-900 font-sans flex flex-col pt-16 sm:pt-20">
       <!-- Sticky Action Subheader -->
-      <div class="sticky top-[72px] z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-md py-3.5 px-6 md:px-12 shadow-sm">
-        <div class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-3">
-            <a routerLink="/properties" class="flex items-center gap-1 text-xs text-zinc-500 hover:text-red-600 transition-colors font-semibold">
-              ← Back to Properties
+      <div class="sm:sticky sm:top-[64px] md:top-[68px] z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-md py-3 px-4 sm:px-6 md:px-12 shadow-sm">
+        <div class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <a routerLink="/properties" class="flex items-center gap-1 text-xs text-zinc-500 hover:text-red-600 transition-colors font-semibold shrink-0">
+              ← <span class="hidden sm:inline">Back to Properties</span><span class="sm:hidden">Properties</span>
             </a>
             <span class="text-zinc-300">|</span>
-            <span class="text-xs font-semibold text-zinc-950 truncate max-w-xs sm:max-w-md">{{ property()!.title }}</span>
+            <span class="text-xs font-semibold text-zinc-950 truncate max-w-[140px] sm:max-w-xs md:max-w-md">{{ property()!.title }}</span>
           </div>
 
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2 sm:gap-3">
             <!-- Currency Switcher -->
             <div class="flex items-center bg-zinc-100 rounded-full p-0.5 border border-zinc-200 text-xs font-semibold">
               <button
@@ -45,7 +45,7 @@ import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../
       </div>
 
       <!-- Main Layout -->
-      <main class="mx-auto max-w-7xl px-6 md:px-12 py-8 w-full flex-1">
+      <main class="mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-6 sm:py-8 w-full flex-1">
         <!-- Title & Location Header -->
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-zinc-100">
           <div>
@@ -75,39 +75,72 @@ import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../
         </div>
 
         <!-- Gallery Mosaic -->
-        <div class="mt-8 grid gap-4 grid-cols-1 md:grid-cols-4 md:grid-rows-2 h-[420px] md:h-[540px] rounded-2xl overflow-hidden bg-zinc-950">
+        <div class="mt-8 grid gap-3 md:gap-4 grid-cols-2 md:grid-cols-4 md:grid-rows-2 md:h-[540px] rounded-2xl overflow-hidden bg-zinc-950">
           <!-- Main Hero Image (Col 1-2, Row 1-2) -->
-          <div class="md:col-span-2 md:row-span-2 relative group overflow-hidden cursor-pointer" (click)="selectedImg.set(property()!.gallery[0])">
-            <img [src]="property()!.gallery[0]" [alt]="property()!.title" class="w-full h-full object-cover zoom-img" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-            <span class="absolute bottom-4 left-4 text-xs font-semibold text-white uppercase tracking-widest bg-black/50 backdrop-blur-md px-3 py-1 rounded">
-              Exterior Perspective
+          <div class="col-span-2 h-64 sm:h-80 md:h-full md:row-span-2 relative group overflow-hidden cursor-pointer" (click)="openLightbox(activeHeroIndex())">
+            <img [src]="activeHeroImg()" [alt]="property()!.title" class="w-full h-full object-cover zoom-img" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"></div>
+            <span class="absolute bottom-4 left-4 text-xs font-semibold text-white uppercase tracking-widest bg-black/55 backdrop-blur-md px-3 py-1 rounded">
+              Photo {{ activeHeroIndex() + 1 }} of {{ allPhotos().length }}
+            </span>
+            <span class="absolute bottom-4 right-4 text-[0.68rem] font-bold text-white uppercase tracking-widest bg-black/65 group-hover:bg-red-600 transition-colors backdrop-blur-md px-3 py-1.5 rounded flex items-center gap-1.5">
+              Expand View
             </span>
           </div>
 
           <!-- Secondary Image 1 -->
-          <div class="relative group overflow-hidden cursor-pointer" (click)="selectedImg.set(property()!.gallery[1] || property()!.gallery[0])">
-            <img [src]="property()!.gallery[1] || property()!.gallery[0]" alt="" class="w-full h-full object-cover zoom-img" />
+          <div class="h-28 sm:h-36 md:h-full relative group overflow-hidden cursor-pointer" (click)="openLightbox(allPhotos().length > 1 ? 1 : 0)">
+            <img [src]="allPhotos()[1] || allPhotos()[0]" [alt]="property()!.title + ' perspective 2'" class="w-full h-full object-cover zoom-img" />
           </div>
 
           <!-- Secondary Image 2 -->
-          <div class="relative group overflow-hidden cursor-pointer" (click)="selectedImg.set(property()!.gallery[2] || property()!.gallery[0])">
-            <img [src]="property()!.gallery[2] || property()!.gallery[0]" alt="" class="w-full h-full object-cover zoom-img" />
+          <div class="h-28 sm:h-36 md:h-full relative group overflow-hidden cursor-pointer" (click)="openLightbox(allPhotos().length > 2 ? 2 : 0)">
+            <img [src]="allPhotos()[2] || allPhotos()[0]" [alt]="property()!.title + ' perspective 3'" class="w-full h-full object-cover zoom-img" />
           </div>
 
           <!-- Secondary Image 3 -->
-          <div class="relative group overflow-hidden cursor-pointer" (click)="selectedImg.set(property()!.gallery[3] || property()!.gallery[0])">
-            <img [src]="property()!.gallery[3] || property()!.gallery[0]" alt="" class="w-full h-full object-cover zoom-img" />
+          <div class="h-28 sm:h-36 md:h-full relative group overflow-hidden cursor-pointer" (click)="openLightbox(allPhotos().length > 3 ? 3 : 0)">
+            <img [src]="allPhotos()[3] || allPhotos()[0]" [alt]="property()!.title + ' perspective 4'" class="w-full h-full object-cover zoom-img" />
           </div>
 
           <!-- Secondary Image 4 with View All counter -->
-          <div class="relative group overflow-hidden cursor-pointer bg-zinc-900" (click)="selectedImg.set(property()!.gallery[4] || property()!.gallery[0])">
-            <img [src]="property()!.gallery[4] || property()!.gallery[0]" alt="" class="w-full h-full object-cover zoom-img filter brightness-75" />
-            <div class="absolute inset-0 flex items-center justify-center bg-black/40 text-white font-bold text-xs uppercase tracking-widest">
-              View All Photos ({{ property()!.gallery.length }})
+          <div class="h-28 sm:h-36 md:h-full relative group overflow-hidden cursor-pointer bg-zinc-900" (click)="openLightbox(allPhotos().length > 4 ? 4 : 0)">
+            <img [src]="allPhotos()[4] || allPhotos()[1] || allPhotos()[0]" [alt]="property()!.title + ' full gallery'" class="w-full h-full object-cover zoom-img filter brightness-75" />
+            <div class="absolute inset-0 flex items-center justify-center bg-black/45 group-hover:bg-black/30 transition-colors text-white font-bold text-xs uppercase tracking-widest text-center px-2">
+              View All Photos ({{ allPhotos().length }})
             </div>
           </div>
         </div>
+
+        <!-- Complete Gallery Thumbnail Strip -->
+        @if (allPhotos().length > 1) {
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 overflow-x-auto pb-1 max-w-full">
+              @for (img of allPhotos(); track img; let idx = $index) {
+                <button
+                  type="button"
+                  (click)="selectPreviewImg(img)"
+                  (dblclick)="openLightbox(idx)"
+                  class="relative shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition-all"
+                  [ngClass]="activeHeroImg() === img ? 'border-red-600 ring-2 ring-red-600/25' : 'border-zinc-200 opacity-80 hover:opacity-100'"
+                  [attr.aria-label]="'View photo ' + (idx + 1) + ' of ' + allPhotos().length"
+                >
+                  <img [src]="img" [alt]="property()!.title + ' photo ' + (idx + 1)" class="w-full h-full object-cover" />
+                  <span class="absolute bottom-1 right-1 bg-black/70 text-white text-[0.6rem] font-bold px-1.5 rounded">
+                    {{ idx + 1 }}
+                  </span>
+                </button>
+              }
+            </div>
+            <button
+              type="button"
+              (click)="openLightbox(activeHeroIndex())"
+              class="shrink-0 px-4 py-2 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-bold uppercase tracking-wider text-zinc-800 transition-colors"
+            >
+              Open Fullscreen Gallery ({{ allPhotos().length }})
+            </button>
+          </div>
+        }
 
         <!-- 4-Column Key Metrics Banner -->
         <div class="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 p-6 bg-zinc-50 border border-zinc-200/80 rounded-xl text-center">
@@ -159,7 +192,7 @@ import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../
               <p class="kicker text-red-600">Architectural Layout</p>
               <h2 class="font-serif text-2xl font-medium text-zinc-950 mt-1 mb-4">Floor Plans & Room Matrix</h2>
 
-              <div class="flex gap-2 border-b border-zinc-200 mb-6 pb-2">
+              <div class="flex flex-wrap gap-2 border-b border-zinc-200 mb-6 pb-2">
                 <button
                   *ngFor="let fp of property()!.floorPlans!; let idx = index"
                   (click)="activeFloorIdx.set(idx)"
@@ -170,9 +203,9 @@ import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../
                 </button>
               </div>
 
-              <div class="p-6 bg-zinc-50 border border-zinc-200 rounded-xl">
-                <div class="flex items-center justify-between mb-2">
-                  <h3 class="font-serif text-2xl font-medium text-zinc-950">{{ currentFloor()!.name }}</h3>
+              <div class="p-4 sm:p-6 bg-zinc-50 border border-zinc-200 rounded-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <h3 class="font-serif text-xl sm:text-2xl font-medium text-zinc-950">{{ currentFloor()!.name }}</h3>
                   <span class="font-sans font-bold text-red-600 text-base">{{ currentFloor()!.sqm }} m²</span>
                 </div>
                 <p class="text-xs text-zinc-600 leading-relaxed mb-4">{{ currentFloor()!.description }}</p>
@@ -234,6 +267,88 @@ import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../
           </div>
         </div>
       </main>
+
+      <!-- Fullscreen Photo Gallery Lightbox -->
+      @if (lightboxOpen() && property()) {
+        <div
+          class="fixed inset-0 z-[100] bg-zinc-950/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6"
+          (click)="closeLightbox()"
+          (window:keydown.escape)="closeLightbox()"
+          (window:keydown.arrowleft)="prevPhoto()"
+          (window:keydown.arrowright)="nextPhoto()"
+        >
+          <!-- Header -->
+          <div class="flex items-center justify-between text-white max-w-6xl w-full mx-auto" (click)="$event.stopPropagation()">
+            <div>
+              <p class="text-[0.68rem] uppercase tracking-[0.2em] text-zinc-400 font-semibold">
+                {{ property()!.location }} · Property Gallery
+              </p>
+              <h3 class="font-display text-lg sm:text-xl font-bold text-white">
+                {{ property()!.title }}
+              </h3>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold tracking-wider">
+                {{ lightboxIndex() + 1 }} / {{ allPhotos().length }}
+              </span>
+              <button
+                type="button"
+                (click)="closeLightbox()"
+                class="w-10 h-10 rounded-full bg-white/10 hover:bg-red-600 text-white flex items-center justify-center text-xl font-bold transition-colors"
+                aria-label="Close gallery"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Stage -->
+          <div class="relative flex-1 flex items-center justify-center my-4 max-w-6xl w-full mx-auto min-h-0" (click)="$event.stopPropagation()">
+            @if (allPhotos().length > 1) {
+              <button
+                type="button"
+                (click)="prevPhoto()"
+                class="absolute left-2 sm:left-4 z-10 w-11 h-11 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center text-2xl transition-colors border border-white/15"
+                aria-label="Previous photo"
+              >
+                ‹
+              </button>
+            }
+
+            <img
+              [src]="allPhotos()[lightboxIndex()]"
+              [alt]="property()!.title + ' gallery image ' + (lightboxIndex() + 1)"
+              class="max-h-full max-w-full object-contain rounded-xl shadow-2xl select-none"
+            />
+
+            @if (allPhotos().length > 1) {
+              <button
+                type="button"
+                (click)="nextPhoto()"
+                class="absolute right-2 sm:right-4 z-10 w-11 h-11 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center text-2xl transition-colors border border-white/15"
+                aria-label="Next photo"
+              >
+                ›
+              </button>
+            }
+          </div>
+
+          <!-- Thumbnail Strip -->
+          <div class="flex items-center justify-center gap-2.5 overflow-x-auto py-1 max-w-5xl w-full mx-auto" (click)="$event.stopPropagation()">
+            @for (img of allPhotos(); track img; let idx = $index) {
+              <button
+                type="button"
+                (click)="openLightbox(idx)"
+                class="relative shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition-all"
+                [ngClass]="lightboxIndex() === idx ? 'border-red-600 scale-105 opacity-100' : 'border-white/20 opacity-55 hover:opacity-90'"
+                [attr.aria-label]="'Select gallery photo ' + (idx + 1)"
+              >
+                <img [src]="img" [alt]="property()!.title + ' thumbnail ' + (idx + 1)" class="w-full h-full object-cover" />
+              </button>
+            }
+          </div>
+        </div>
+      }
     </div>
   `
 })
@@ -245,6 +360,8 @@ export class PropertyDetailComponent {
   currency = signal<string>('NGN');
   selectedImg = signal<string>('');
   activeFloorIdx = signal<number>(0);
+  lightboxOpen = signal<boolean>(false);
+  lightboxIndex = signal<number>(0);
 
   waLink = waLink;
 
@@ -254,7 +371,52 @@ export class PropertyDetailComponent {
       const found = properties.find(p => p.id === id) || properties[0];
       this.property.set(found);
       this.selectedImg.set(found.image);
+      this.activeFloorIdx.set(0);
+      this.lightboxOpen.set(false);
+      this.lightboxIndex.set(0);
     });
+  }
+
+  allPhotos(): string[] {
+    const p = this.property();
+    if (!p) return [];
+    return Array.from(new Set([p.image, ...(p.gallery || [])].filter(Boolean)));
+  }
+
+  activeHeroImg(): string {
+    const photos = this.allPhotos();
+    return this.selectedImg() || photos[0] || '';
+  }
+
+  activeHeroIndex(): number {
+    const photos = this.allPhotos();
+    const idx = photos.indexOf(this.activeHeroImg());
+    return idx >= 0 ? idx : 0;
+  }
+
+  selectPreviewImg(img: string) {
+    this.selectedImg.set(img);
+  }
+
+  openLightbox(index: number) {
+    const photos = this.allPhotos();
+    if (!photos.length) return;
+    const normalized = ((index % photos.length) + photos.length) % photos.length;
+    this.lightboxIndex.set(normalized);
+    this.selectedImg.set(photos[normalized]);
+    this.lightboxOpen.set(true);
+  }
+
+  closeLightbox() {
+    this.lightboxOpen.set(false);
+  }
+
+  prevPhoto() {
+    this.openLightbox(this.lightboxIndex() - 1);
+  }
+
+  nextPhoto() {
+    this.openLightbox(this.lightboxIndex() + 1);
   }
 
   currentFloor(): FloorPlan | null {

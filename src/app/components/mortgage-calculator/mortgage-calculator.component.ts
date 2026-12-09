@@ -8,18 +8,18 @@ import { naira, usd, gbp, waLink } from '../../models/data';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="rounded-2xl border border-zinc-200 bg-white p-6 md:p-8 shadow-sm font-sans text-zinc-900">
+    <div class="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 md:p-8 shadow-sm font-sans text-zinc-900">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-zinc-100 gap-4">
         <div>
           <div class="flex items-center gap-2 text-red-600 text-xs font-semibold uppercase tracking-widest">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
             Milestone Financing
           </div>
-          <h3 class="font-serif text-2xl font-medium mt-1">Payment Plan & Mortgage Calculator</h3>
+          <h3 class="font-serif text-xl sm:text-2xl font-medium mt-1">Payment Plan & Mortgage Calculator</h3>
         </div>
 
         <!-- Currency Switcher -->
-        <div class="flex items-center bg-zinc-100 rounded-full p-1 border border-zinc-200 text-xs font-semibold">
+        <div class="flex self-start sm:self-auto items-center bg-zinc-100 rounded-full p-1 border border-zinc-200 text-xs font-semibold">
           <button
             *ngFor="let c of currencies"
             (click)="currency.set(c)"

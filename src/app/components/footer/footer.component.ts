@@ -10,9 +10,9 @@ import { WHATSAPP, waLink } from '../../models/data';
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule, LogoComponent],
   template: `
-    <footer class="relative overflow-hidden bg-[#0B0C10] pt-24 pb-12 text-white border-t border-white/10 font-sans">
-      <div class="relative z-10 mx-auto max-w-7xl px-6 md:px-12">
-        <div class="grid gap-12 md:grid-cols-2 lg:grid-cols-4 pb-16 border-b border-white/10">
+    <footer class="relative overflow-hidden bg-[#0B0C10] pt-16 sm:pt-20 md:pt-24 pb-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-white border-t border-white/10 font-sans">
+      <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 md:px-12">
+        <div class="grid gap-8 sm:gap-10 md:gap-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 pb-12 sm:pb-16 border-b border-white/10">
           <!-- Brand Col -->
           <div>
             <a routerLink="/" class="cursor-pointer" aria-label="Nigson Properties Limited">
@@ -34,7 +34,7 @@ import { WHATSAPP, waLink } from '../../models/data';
 
               <li><a routerLink="/services" class="hover:text-red-500 transition-colors">Core Services</a></li>
               <li><a routerLink="/about" class="hover:text-red-500 transition-colors">About Nigson Properties</a></li>
-              <li><a routerLink="/portal" class="hover:text-red-500 transition-colors">Client Portal</a></li>
+              <li><a routerLink="/contact" class="hover:text-red-500 transition-colors">Contact &amp; VIP Desk</a></li>
             </ul>
           </div>
 
@@ -74,14 +74,14 @@ import { WHATSAPP, waLink } from '../../models/data';
           <div>
             <p class="text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-red-600">Private Briefings</p>
             <p class="mt-5 text-xs text-zinc-400 leading-relaxed">
-              Curated off-plan launch allocations, market valuations, and private investor briefings sent monthly.
+              Curated off-plan launch allocations, market valuations, and private property briefings sent monthly.
             </p>
             <form (ngSubmit)="handleSubscribe()" class="mt-4 flex flex-col gap-2">
               <input
                 type="email"
                 [(ngModel)]="email"
                 name="email"
-                placeholder="investor@example.com"
+                placeholder="you@example.com"
                 required
                 class="w-full rounded-sm border border-white/20 bg-white/5 px-3 py-2.5 text-xs text-white placeholder-zinc-500 outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600"
               />
@@ -89,7 +89,7 @@ import { WHATSAPP, waLink } from '../../models/data';
                 type="submit"
                 class="btn-sweep flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white py-2.5 text-[0.7rem] font-bold uppercase tracking-widest rounded-sm transition-all"
               >
-                <span *ngIf="!subscribed()">Join Investor Register</span>
+                <span *ngIf="!subscribed()">Join Private Register</span>
                 <span *ngIf="subscribed()" class="flex items-center gap-1.5 text-emerald-300">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                   Subscribed!
@@ -100,9 +100,9 @@ import { WHATSAPP, waLink } from '../../models/data';
         </div>
 
         <!-- Bottom Bar -->
-        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-4">
+        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-4 text-center sm:text-left">
           <p>© {{ currentYear }} Nigson Properties Limited. All rights reserved.</p>
-          <div class="flex gap-6">
+          <div class="flex flex-wrap justify-center gap-4 sm:gap-6">
             <a routerLink="/about" class="hover:text-white transition-colors">Governance & Titles</a>
             <a routerLink="/contact" class="hover:text-white transition-colors">Private Desk</a>
             <a routerLink="/admin" class="hover:text-white transition-colors">Executive Admin</a>
@@ -115,7 +115,7 @@ import { WHATSAPP, waLink } from '../../models/data';
         [href]="waLink('Hello Nigson Concierge, I would like to inquire about your luxury properties and master developments.')"
         target="_blank"
         rel="noreferrer"
-        class="fixed bottom-6 right-6 z-40 flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] text-white shadow-xl hover:scale-105 transition-all pulse-ring"
+        class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 mb-[env(safe-area-inset-bottom)] mr-[env(safe-area-inset-right)] z-40 flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] text-white shadow-xl hover:scale-105 transition-all pulse-ring"
         title="Chat on WhatsApp"
         aria-label="WhatsApp Concierge"
       >

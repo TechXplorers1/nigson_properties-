@@ -11,20 +11,22 @@ import { CmsService } from '../../services/cms.service';
   standalone: true,
   imports: [CommonModule, FormsModule, SubpageHeroComponent],
   template: `
-    <div class="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
-      <app-subpage-hero
-        [kicker]="cms.hero.kicker"
-        [title]="cms.hero.title"
-        [highlight]="cms.hero.highlight"
-        [subtitle]="cms.hero.subtitle"
-        [breadcrumbs]="[{ label: 'Contact Us' }]"
-        [bgImage]="cms.hero.bgImage"
-      />
+    <div class="min-h-dvh bg-white text-zinc-900 font-sans flex flex-col">
+      <div *ngIf="cmsService.isSectionVisible('contact', 'hero')">
+        <app-subpage-hero
+          [kicker]="cms.hero.kicker"
+          [title]="cms.hero.title"
+          [highlight]="cms.hero.highlight"
+          [subtitle]="cms.hero.subtitle"
+          [breadcrumbs]="[{ label: 'Contact Us' }]"
+          [bgImage]="cms.hero.bgImage"
+        />
+      </div>
 
-      <main class="flex-1 mx-auto max-w-7xl px-6 md:px-12 py-16 w-full">
-        <div class="grid lg:grid-cols-12 gap-12">
+      <main class="flex-1 mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-10 sm:py-16 w-full">
+        <div class="grid lg:grid-cols-12 gap-8 lg:gap-12">
           <!-- Left Column: Direct Channels & Office Info -->
-          <div class="lg:col-span-5 space-y-8">
+          <div id="office" *ngIf="cmsService.isSectionVisible('contact', 'office')" class="lg:col-span-5 space-y-8">
             <div>
               <p class="kicker text-red-600">{{ cms.office.kicker }}</p>
               <h2 class="font-serif text-3xl font-medium text-zinc-950 mt-1">
@@ -78,6 +80,17 @@ import { CmsService } from '../../services/cms.service';
               </div>
             </div>
 
+            <!-- Private Executive Desk Notice -->
+            <div
+              id="vip-notice"
+              *ngIf="cmsService.isSectionVisible('contact', 'vipNotice')"
+              class="p-5 rounded-2xl border border-red-200/80 bg-red-50/60"
+            >
+              <span class="text-[0.68rem] font-bold uppercase tracking-wider text-red-600 block mb-1">VIP Advisory</span>
+              <h4 class="font-serif text-lg font-bold text-zinc-950">{{ cms.office.vipNoticeTitle }}</h4>
+              <p class="text-xs text-zinc-600 mt-1.5 leading-relaxed">{{ cms.office.vipNoticeDesc }}</p>
+            </div>
+
             <!-- WhatsApp Direct Button -->
             <div class="p-6 bg-[#0B0C10] text-white rounded-2xl">
               <span class="text-xs font-bold uppercase tracking-widest text-emerald-400 block mb-1">Instant WhatsApp</span>
@@ -94,8 +107,8 @@ import { CmsService } from '../../services/cms.service';
           </div>
 
           <!-- Right Column: Property Inquiry Form (BRD Section 14) -->
-          <div class="lg:col-span-7">
-            <div class="bg-white border border-zinc-200/90 rounded-2xl p-8 md:p-10 shadow-lg">
+          <div id="inquiry-form" *ngIf="cmsService.isSectionVisible('contact', 'inquiryForm')" class="lg:col-span-7">
+            <div class="bg-white border border-zinc-200/90 rounded-2xl p-5 sm:p-8 md:p-10 shadow-lg">
               <p class="kicker text-red-600">{{ activeInquiry.kicker }}</p>
               <h3 class="font-serif text-3xl font-medium text-zinc-950 mt-1">{{ activeInquiry.title }}</h3>
               <p class="text-xs text-zinc-500 mt-1 mb-6">{{ activeInquiry.desc }}</p>
@@ -134,7 +147,7 @@ import { CmsService } from '../../services/cms.service';
                       required
                       [(ngModel)]="email"
                       name="email"
-                      placeholder="investor@example.com"
+                      placeholder="client@example.com"
                       class="w-full border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs outline-none focus:border-red-600 focus:bg-white rounded"
                     />
                   </div>

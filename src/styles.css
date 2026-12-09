@@ -80,19 +80,40 @@
     border-color: var(--color-border);
     font-variant-numeric: lining-nums tabular-nums;
   }
-  html { scroll-behavior: smooth; }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     font-variant-numeric: lining-nums tabular-nums;
     -webkit-font-smoothing: antialiased;
+    overflow-wrap: break-word;
   }
   h1, h2, h3, h4 {
     font-family: var(--font-serif);
     letter-spacing: -0.02em;
     font-weight: 500;
     font-variant-numeric: lining-nums tabular-nums;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p, li {
+    text-wrap: pretty;
+  }
+  img, video {
+    max-inline-size: 100%;
+  }
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+  @media (pointer: coarse) {
+    :where(nav a, select, input:not([type="checkbox"], [type="radio"], [type="range"])) {
+      min-block-size: 44px;
+    }
   }
   section[id] { scroll-margin-top: 80px; }
 }

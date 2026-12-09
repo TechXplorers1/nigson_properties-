@@ -1,6 +1,6 @@
 <app-navbar *ngIf="!isAdminPage()"></app-navbar>
 
-<div class="min-h-screen flex flex-col" [ngClass]="{ 'justify-between': !isAdminPage() }">
+<div class="min-h-dvh flex flex-col" [ngClass]="{ 'justify-between': !isAdminPage() }">
   <router-outlet></router-outlet>
   <app-footer *ngIf="!isAdminPage()"></app-footer>
 </div>

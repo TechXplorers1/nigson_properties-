@@ -14,12 +14,12 @@ import { ModalService } from '../../services/modal.service';
       (click)="closeOnBackdrop($event)"
     >
       <div
-        class="bg-white max-w-md w-full p-6 md:p-8 shadow-2xl border border-red-500/30 relative text-zinc-900 font-sans"
+        class="bg-white max-w-md w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 md:p-8 shadow-2xl border border-red-500/30 relative text-zinc-900 font-sans"
         (click)="$event.stopPropagation()"
       >
         <button
           (click)="modalService.closeBrochure()"
-          class="absolute top-4 right-4 text-zinc-400 hover:text-zinc-800 transition-colors p-1"
+          class="absolute top-3 right-3 text-zinc-400 hover:text-zinc-800 transition-colors p-2 min-w-[44px] min-h-[44px] flex items-center justify-center"
           aria-label="Close dialog"
         >
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

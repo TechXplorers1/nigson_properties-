@@ -15,13 +15,13 @@ import { properties, Property, addLead } from '../../models/data';
       (click)="closeOnBackdrop($event)"
     >
       <div
-        class="bg-white max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 md:p-8 shadow-2xl border border-red-500/30 relative text-zinc-900 font-sans"
+        class="bg-white max-w-lg w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 md:p-8 shadow-2xl border border-red-500/30 relative text-zinc-900 font-sans"
         (click)="$event.stopPropagation()"
       >
         <!-- Close Button -->
         <button
           (click)="modalService.closeInspection()"
-          class="absolute top-4 right-4 text-zinc-400 hover:text-zinc-800 transition-colors p-1"
+          class="absolute top-3 right-3 text-zinc-400 hover:text-zinc-800 transition-colors p-2 min-w-[44px] min-h-[44px] flex items-center justify-center"
           aria-label="Close dialog"
         >
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -106,7 +106,7 @@ import { properties, Property, addLead } from '../../models/data';
                 type="email"
                 [(ngModel)]="email"
                 name="email"
-                placeholder="investor@example.com"
+                placeholder="client@example.com"
                 required
                 class="w-full border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-sm outline-none focus:border-red-600 focus:bg-white"
               />
@@ -115,8 +115,8 @@ import { properties, Property, addLead } from '../../models/data';
               <label class="block text-[0.68rem] font-semibold uppercase tracking-[0.25em] text-zinc-500 mb-1">
                 Phone Number
               </label>
-              <div class="flex">
-                <span class="flex items-center gap-1 border border-r-0 border-zinc-300 bg-zinc-100 px-2.5 text-xs text-zinc-700 font-semibold">
+              <div class="flex min-w-0">
+                <span class="flex items-center gap-1 border border-r-0 border-zinc-300 bg-zinc-100 px-2.5 text-xs text-zinc-700 font-semibold shrink-0 whitespace-nowrap">
                   🇳🇬 +234
                 </span>
                 <input
@@ -125,7 +125,7 @@ import { properties, Property, addLead } from '../../models/data';
                   name="phone"
                   placeholder="807 346 7809"
                   required
-                  class="w-full border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-sm outline-none focus:border-red-600 focus:bg-white"
+                  class="w-full min-w-0 border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-sm outline-none focus:border-red-600 focus:bg-white"
                 />
               </div>
             </div>

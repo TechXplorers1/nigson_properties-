@@ -9,16 +9,16 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule],
   template: `
-    <div *ngIf="suite()" class="min-h-screen bg-[#0B0C10] text-white font-sans flex flex-col pt-20">
+    <div *ngIf="suite()" class="min-h-dvh bg-[#0B0C10] text-white font-sans flex flex-col pt-16 sm:pt-20">
       <!-- Sticky Action Subheader -->
-      <div class="sticky top-[72px] z-30 border-b border-white/10 bg-[#16171F]/95 backdrop-blur-md py-3.5 px-6 md:px-12 shadow-sm">
-        <div class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-3">
-            <a routerLink="/short-stay" class="flex items-center gap-1 text-xs text-zinc-400 hover:text-red-500 transition-colors font-semibold">
-              ← Back to Short Stay
+      <div class="sm:sticky sm:top-[64px] md:top-[68px] z-30 border-b border-white/10 bg-[#16171F]/95 backdrop-blur-md py-3 px-4 sm:px-6 md:px-12 shadow-sm">
+        <div class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <a routerLink="/short-stay" class="flex items-center gap-1 text-xs text-zinc-400 hover:text-red-500 transition-colors font-semibold shrink-0">
+              ← <span class="hidden sm:inline">Back to Short Stay</span><span class="sm:hidden">Short Stay</span>
             </a>
             <span class="text-white/20">|</span>
-            <span class="text-xs font-semibold text-white truncate max-w-xs sm:max-w-md">{{ suite()!.name }}</span>
+            <span class="text-xs font-semibold text-white truncate max-w-[140px] sm:max-w-xs md:max-w-md">{{ suite()!.name }}</span>
           </div>
 
           <div class="flex items-center gap-4">
@@ -36,10 +36,10 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
         </div>
       </div>
 
-      <main class="mx-auto max-w-7xl px-6 md:px-12 py-8 w-full flex-1">
+      <main class="mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-6 sm:py-8 w-full flex-1">
         <!-- Header Title -->
-        <div class="pb-8 border-b border-white/10">
-          <div class="flex items-center gap-2 mb-2">
+        <div class="pb-6 sm:pb-8 border-b border-white/10">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
             <span class="text-red-500 font-bold text-xs uppercase tracking-widest">Serviced Luxury Suite</span>
             <span class="text-white/20">·</span>
             <span class="bg-white/10 px-2.5 py-0.5 rounded text-xs text-zinc-300 font-medium">
@@ -55,16 +55,69 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
           </p>
         </div>
 
-        <!-- Gallery Grid -->
-        <div class="my-8 grid grid-cols-1 md:grid-cols-3 gap-4 h-[400px] md:h-[480px] rounded-3xl overflow-hidden bg-black">
-          <div class="md:col-span-2 overflow-hidden bg-zinc-900 relative cursor-pointer" (click)="selectedImg.set(suite()!.image)">
-            <img [src]="selectedImg() || suite()!.image" [alt]="suite()!.name" class="w-full h-full object-cover zoom-img" />
-          </div>
-          <div class="hidden md:grid grid-rows-2 gap-4">
-            <div *ngFor="let g of suite()!.gallery.slice(1, 3)" class="overflow-hidden bg-zinc-900 relative cursor-pointer" (click)="selectedImg.set(g)">
-              <img [src]="g" alt="" class="w-full h-full object-cover zoom-img" />
+        <!-- Gallery Grid & Fullscreen Viewer -->
+        <div class="my-8">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:h-[480px] rounded-3xl overflow-hidden bg-black">
+            <div
+              class="md:col-span-2 h-72 sm:h-96 md:h-full overflow-hidden bg-zinc-900 relative cursor-pointer group"
+              (click)="openLightbox(activeHeroIndex())"
+            >
+              <img [src]="activeHeroImg()" [alt]="suite()!.name" class="w-full h-full object-cover zoom-img" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"></div>
+              <span class="absolute bottom-4 left-4 text-xs font-semibold text-white uppercase tracking-widest bg-black/60 backdrop-blur-md px-3 py-1 rounded">
+                Photo {{ activeHeroIndex() + 1 }} of {{ allPhotos().length }}
+              </span>
+              <span class="absolute bottom-4 right-4 text-[0.68rem] font-bold text-white uppercase tracking-widest bg-black/65 group-hover:bg-red-600 transition-colors backdrop-blur-md px-3 py-1.5 rounded">
+                Expand Gallery
+              </span>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-1 md:grid-rows-2 gap-4 h-36 md:h-full">
+              <div
+                class="overflow-hidden bg-zinc-900 relative cursor-pointer group"
+                (click)="openLightbox(allPhotos().length > 1 ? 1 : 0)"
+              >
+                <img [src]="allPhotos()[1] || allPhotos()[0]" [alt]="suite()!.name + ' view 2'" class="w-full h-full object-cover zoom-img" />
+              </div>
+              <div
+                class="overflow-hidden bg-zinc-900 relative cursor-pointer group"
+                (click)="openLightbox(allPhotos().length > 2 ? 2 : 0)"
+              >
+                <img [src]="allPhotos()[2] || allPhotos()[0]" [alt]="suite()!.name + ' full gallery'" class="w-full h-full object-cover zoom-img filter brightness-75" />
+                <div class="absolute inset-0 flex items-center justify-center bg-black/45 group-hover:bg-black/30 transition-colors text-white font-bold text-xs uppercase tracking-widest text-center px-2">
+                  View All Photos ({{ allPhotos().length }})
+                </div>
+              </div>
             </div>
           </div>
+
+          @if (allPhotos().length > 1) {
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 overflow-x-auto pb-1 max-w-full">
+                @for (img of allPhotos(); track img; let idx = $index) {
+                  <button
+                    type="button"
+                    (click)="selectedImg.set(img)"
+                    (dblclick)="openLightbox(idx)"
+                    class="relative shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition-all"
+                    [ngClass]="activeHeroImg() === img ? 'border-red-600 ring-2 ring-red-600/30 opacity-100' : 'border-white/15 opacity-65 hover:opacity-100'"
+                    [attr.aria-label]="'View suite photo ' + (idx + 1)"
+                  >
+                    <img [src]="img" [alt]="suite()!.name + ' photo ' + (idx + 1)" class="w-full h-full object-cover" />
+                    <span class="absolute bottom-1 right-1 bg-black/75 text-white text-[0.6rem] font-bold px-1.5 rounded">
+                      {{ idx + 1 }}
+                    </span>
+                  </button>
+                }
+              </div>
+              <button
+                type="button"
+                (click)="openLightbox(activeHeroIndex())"
+                class="shrink-0 px-4 py-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-xs font-bold uppercase tracking-wider text-white transition-colors"
+              >
+                Open Fullscreen Gallery ({{ allPhotos().length }})
+              </button>
+            </div>
+          }
         </div>
 
         <div class="grid gap-12 lg:grid-cols-3">
@@ -131,7 +184,7 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
               </div>
 
               <!-- Cancellation Tiers Table -->
-              <div class="overflow-x-auto">
+              <div tabindex="0" role="region" aria-label="Cancellation refund terms" class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr class="border-b border-white/10 text-zinc-400 uppercase tracking-wider text-[0.68rem]">
@@ -370,6 +423,88 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
           </div>
         </div>
       </main>
+
+      <!-- Fullscreen Shortlet Photo Gallery Lightbox -->
+      @if (lightboxOpen() && suite()) {
+        <div
+          class="fixed inset-0 z-[100] bg-zinc-950/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6"
+          (click)="closeLightbox()"
+          (window:keydown.escape)="closeLightbox()"
+          (window:keydown.arrowleft)="prevPhoto()"
+          (window:keydown.arrowright)="nextPhoto()"
+        >
+          <div class="flex items-center justify-between text-white max-w-6xl w-full mx-auto" (click)="$event.stopPropagation()">
+            <div class="flex items-center gap-3">
+              <img src="/assets/nigson-shortlet-logo.png" alt="Nigson Shortlet" class="hidden sm:block h-9 w-auto rounded-lg bg-white/95 px-2.5 py-1 object-contain" />
+              <div>
+                <p class="text-[0.68rem] uppercase tracking-[0.2em] text-zinc-400 font-semibold">
+                  {{ suite()!.location }} · Shortlet Gallery
+                </p>
+                <h3 class="font-serif text-lg sm:text-xl font-bold text-white">
+                  {{ suite()!.name }}
+                </h3>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold tracking-wider">
+                {{ lightboxIndex() + 1 }} / {{ allPhotos().length }}
+              </span>
+              <button
+                type="button"
+                (click)="closeLightbox()"
+                class="w-10 h-10 rounded-full bg-white/10 hover:bg-red-600 text-white flex items-center justify-center text-xl font-bold transition-colors"
+                aria-label="Close gallery"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+
+          <div class="relative flex-1 flex items-center justify-center my-4 max-w-6xl w-full mx-auto min-h-0" (click)="$event.stopPropagation()">
+            @if (allPhotos().length > 1) {
+              <button
+                type="button"
+                (click)="prevPhoto()"
+                class="absolute left-2 sm:left-4 z-10 w-11 h-11 rounded-full bg-black/65 hover:bg-red-600 text-white flex items-center justify-center text-2xl transition-colors border border-white/15"
+                aria-label="Previous photo"
+              >
+                ‹
+              </button>
+            }
+
+            <img
+              [src]="allPhotos()[lightboxIndex()]"
+              [alt]="suite()!.name + ' gallery image ' + (lightboxIndex() + 1)"
+              class="max-h-full max-w-full object-contain rounded-xl shadow-2xl select-none"
+            />
+
+            @if (allPhotos().length > 1) {
+              <button
+                type="button"
+                (click)="nextPhoto()"
+                class="absolute right-2 sm:right-4 z-10 w-11 h-11 rounded-full bg-black/65 hover:bg-red-600 text-white flex items-center justify-center text-2xl transition-colors border border-white/15"
+                aria-label="Next photo"
+              >
+                ›
+              </button>
+            }
+          </div>
+
+          <div class="flex items-center justify-center gap-2.5 overflow-x-auto py-1 max-w-5xl w-full mx-auto" (click)="$event.stopPropagation()">
+            @for (img of allPhotos(); track img; let idx = $index) {
+              <button
+                type="button"
+                (click)="openLightbox(idx)"
+                class="relative shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition-all"
+                [ngClass]="lightboxIndex() === idx ? 'border-red-600 scale-105 opacity-100' : 'border-white/20 opacity-55 hover:opacity-90'"
+                [attr.aria-label]="'Select gallery photo ' + (idx + 1)"
+              >
+                <img [src]="img" [alt]="suite()!.name + ' thumbnail ' + (idx + 1)" class="w-full h-full object-cover" />
+              </button>
+            }
+          </div>
+        </div>
+      }
     </div>
   `
 })
@@ -378,6 +513,8 @@ export class ShortStayDetailComponent {
 
   suite = signal<Suite | null>(null);
   selectedImg = signal<string>('');
+  lightboxOpen = signal<boolean>(false);
+  lightboxIndex = signal<number>(0);
   nights = 3;
   guests = 2;
   includeChef = true;
@@ -392,7 +529,47 @@ export class ShortStayDetailComponent {
       const found = suites.find(s => s.id === id) || suites[0];
       this.suite.set(found);
       this.selectedImg.set(found.image);
+      this.lightboxOpen.set(false);
+      this.lightboxIndex.set(0);
     });
+  }
+
+  allPhotos(): string[] {
+    const s = this.suite();
+    if (!s) return [];
+    return Array.from(new Set([s.image, ...(s.gallery || [])].filter(Boolean)));
+  }
+
+  activeHeroImg(): string {
+    const photos = this.allPhotos();
+    return this.selectedImg() || photos[0] || '';
+  }
+
+  activeHeroIndex(): number {
+    const photos = this.allPhotos();
+    const idx = photos.indexOf(this.activeHeroImg());
+    return idx >= 0 ? idx : 0;
+  }
+
+  openLightbox(index: number) {
+    const photos = this.allPhotos();
+    if (!photos.length) return;
+    const normalized = ((index % photos.length) + photos.length) % photos.length;
+    this.lightboxIndex.set(normalized);
+    this.selectedImg.set(photos[normalized]);
+    this.lightboxOpen.set(true);
+  }
+
+  closeLightbox() {
+    this.lightboxOpen.set(false);
+  }
+
+  prevPhoto() {
+    this.openLightbox(this.lightboxIndex() - 1);
+  }
+
+  nextPhoto() {
+    this.openLightbox(this.lightboxIndex() + 1);
   }
 
   calculateTotal(): number {

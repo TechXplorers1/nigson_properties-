@@ -5,7 +5,7 @@ export interface AuthUser {
   name: string;
   initials: string;
   email: string;
-  role: 'investor' | 'admin';
+  role: 'admin';
   tier: string;
 }
 
@@ -24,8 +24,12 @@ export class AuthService {
       if (stored) {
         try {
           const user = JSON.parse(stored);
-          this.currentUser.set(user);
-          this.isLoggedIn.set(true);
+          if (user && user.role === 'admin') {
+            this.currentUser.set(user);
+            this.isLoggedIn.set(true);
+          } else {
+            localStorage.removeItem(this.STORAGE_KEY);
+          }
         } catch {
           localStorage.removeItem(this.STORAGE_KEY);
         }
@@ -33,23 +37,14 @@ export class AuthService {
     }
   }
 
-  login(email: string = 'investor@nigson.com', role?: 'investor' | 'admin') {
-    const isAdm = role === 'admin' || email.toLowerCase().includes('admin');
-    const user: AuthUser = isAdm
-      ? {
-          name: 'Executive Admin',
-          initials: 'EA',
-          email: email || 'admin@nigson.com',
-          role: 'admin',
-          tier: 'System Director'
-        }
-      : {
-          name: 'Chief Adeleke',
-          initials: 'CA',
-          email: email || 'investor@nigson.com',
-          role: 'investor',
-          tier: 'Tier 1 Private Client'
-        };
+  login(email: string = 'admin@nigson.com') {
+    const user: AuthUser = {
+      name: 'Executive Admin',
+      initials: 'EA',
+      email: email || 'admin@nigson.com',
+      role: 'admin',
+      tier: 'System Director'
+    };
 
     this.currentUser.set(user);
     this.isLoggedIn.set(true);
@@ -58,11 +53,7 @@ export class AuthService {
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(user));
     }
 
-    if (isAdm) {
-      this.router.navigate(['/admin']);
-    } else {
-      this.router.navigate(['/portal']);
-    }
+    this.router.navigate(['/admin']);
   }
 
   logout() {

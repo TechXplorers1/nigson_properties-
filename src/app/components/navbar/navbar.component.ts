@@ -19,62 +19,29 @@ import { filter } from 'rxjs';
         'bg-transparent py-4 text-white': !isScrolled() && isHomePage()
       }"
     >
-      <div class="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-10 lg:px-12 flex items-center justify-between gap-3">
         <!-- New Brand Logo (as per user image) -->
-        <a routerLink="/" class="cursor-pointer" aria-label="Nigson Properties Limited">
+        <a routerLink="/" class="cursor-pointer min-w-0 shrink" aria-label="Nigson Properties Limited">
           <app-logo [isLight]="!isScrolled() && isHomePage()" size="md"></app-logo>
         </a>
 
         <!-- Desktop Navigation (NO Home link as requested) -->
         <nav class="hidden lg:flex items-center gap-6 xl:gap-7 text-[11px] font-semibold uppercase tracking-[0.16em]">
           <a
-            routerLink="/properties"
-            routerLinkActive="text-red-600 font-bold"
-            class="transition-colors hover:text-red-600"
-            [ngClass]="(isScrolled() || !isHomePage()) ? 'text-zinc-700' : 'text-white/90 hover:text-white'"
+            *ngFor="let item of navLinks"
+            [routerLink]="item.path"
+            routerLinkActive
+            #rla="routerLinkActive"
+            class="relative py-1 transition-colors hover:text-red-600"
+            [ngClass]="rla.isActive
+              ? 'text-red-600 font-bold'
+              : ((isScrolled() || !isHomePage()) ? 'text-zinc-700' : 'text-white/90 hover:text-white')"
           >
-            Properties
-          </a>
-          <a
-            routerLink="/projects"
-            routerLinkActive="text-red-600 font-bold"
-            class="transition-colors hover:text-red-600"
-            [ngClass]="(isScrolled() || !isHomePage()) ? 'text-zinc-700' : 'text-white/90 hover:text-white'"
-          >
-            Developments
-          </a>
-          <a
-            routerLink="/short-stay"
-            routerLinkActive="text-red-600 font-bold"
-            class="transition-colors hover:text-red-600"
-            [ngClass]="(isScrolled() || !isHomePage()) ? 'text-zinc-700' : 'text-white/90 hover:text-white'"
-          >
-            Short-Stay
-          </a>
-
-          <a
-            routerLink="/services"
-            routerLinkActive="text-red-600 font-bold"
-            class="transition-colors hover:text-red-600"
-            [ngClass]="(isScrolled() || !isHomePage()) ? 'text-zinc-700' : 'text-white/90 hover:text-white'"
-          >
-            Services
-          </a>
-          <a
-            routerLink="/about"
-            routerLinkActive="text-red-600 font-bold"
-            class="transition-colors hover:text-red-600"
-            [ngClass]="(isScrolled() || !isHomePage()) ? 'text-zinc-700' : 'text-white/90 hover:text-white'"
-          >
-            About
-          </a>
-          <a
-            routerLink="/contact"
-            routerLinkActive="text-red-600 font-bold"
-            class="transition-colors hover:text-red-600"
-            [ngClass]="(isScrolled() || !isHomePage()) ? 'text-zinc-700' : 'text-white/90 hover:text-white'"
-          >
-            Contact
+            {{ item.label }}
+            <span
+              *ngIf="rla.isActive"
+              class="absolute -bottom-0.5 inset-x-0 h-[2px] bg-red-600 rounded-full"
+            ></span>
           </a>
         </nav>
 
@@ -87,7 +54,7 @@ import { filter } from 'rxjs';
             class="btn-sweep px-5 py-2 text-[11px] uppercase tracking-[0.16em] font-semibold rounded transition-all shadow-sm flex items-center justify-center"
             [ngClass]="(isScrolled() || !isHomePage()) ? 'bg-zinc-950 text-white hover:bg-red-600' : 'bg-white text-zinc-950 hover:bg-red-600 hover:text-white'"
           >
-            Login
+            Admin Login
           </a>
 
           <!-- CASE 2: When user is LOGGED IN -> Show User Profile Button with Dropdown -->
@@ -108,10 +75,10 @@ import { filter } from 'rxjs';
               <!-- User Name & Tier -->
               <div class="text-left hidden xl:block">
                 <span class="block leading-none font-bold text-[11px] truncate max-w-[130px]">
-                  {{ authService.currentUser()?.name || 'Chief Adeleke' }}
+                  {{ authService.currentUser()?.name || 'Executive Admin' }}
                 </span>
                 <span class="text-[9px] opacity-70 block font-normal mt-0.5 truncate max-w-[130px]">
-                  {{ authService.currentUser()?.tier || 'Tier 1 Investor' }}
+                  {{ authService.currentUser()?.tier || 'System Director' }}
                 </span>
               </div>
 
@@ -143,21 +110,12 @@ import { filter } from 'rxjs';
               <!-- Navigation Links -->
               <div class="py-2 text-xs font-semibold text-zinc-700">
                 <a
-                  [routerLink]="authService.currentUser()?.role === 'admin' ? '/admin' : '/portal'"
+                  routerLink="/admin"
                   (click)="profileMenuOpen.set(false)"
                   class="flex items-center gap-2.5 px-5 py-2.5 hover:bg-zinc-50 hover:text-red-600 transition-colors"
                 >
                   <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
-                  <span>{{ authService.currentUser()?.role === 'admin' ? 'Executive Dashboard' : 'Investor Vault & Portfolio' }}</span>
-                </a>
-
-                <a
-                  routerLink="/portal"
-                  (click)="profileMenuOpen.set(false)"
-                  class="flex items-center gap-2.5 px-5 py-2.5 hover:bg-zinc-50 hover:text-red-600 transition-colors"
-                >
-                  <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                  <span>Legal Title Documents</span>
+                  <span>Executive Dashboard</span>
                 </a>
 
                 <a
@@ -187,7 +145,7 @@ import { filter } from 'rxjs';
         <!-- Mobile Menu Toggle Button -->
         <button
           (click)="mobileOpen.set(!mobileOpen())"
-          class="lg:hidden p-2 rounded focus:outline-none"
+          class="lg:hidden p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg focus:outline-none shrink-0"
           [ngClass]="(isScrolled() || !isHomePage()) ? 'text-zinc-900' : 'text-white'"
           aria-label="Toggle Navigation Menu"
         >
@@ -203,18 +161,19 @@ import { filter } from 'rxjs';
       <!-- Mobile Dropdown Drawer -->
       <div
         *ngIf="mobileOpen()"
-        class="lg:hidden bg-zinc-950/98 text-white border-b border-zinc-800 px-8 py-8 animate-fadeIn"
+        class="lg:hidden bg-zinc-950/98 text-white border-b border-zinc-800 px-5 sm:px-8 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-h-[calc(100dvh-4rem)] overflow-y-auto animate-fadeIn"
       >
-        <nav class="flex flex-col gap-5 text-xs uppercase tracking-[0.16em] font-medium">
-          <a routerLink="/properties" (click)="mobileOpen.set(false)" class="hover:text-red-500 py-1 border-b border-zinc-800/60">Properties</a>
-          <a routerLink="/projects" (click)="mobileOpen.set(false)" class="hover:text-red-500 py-1 border-b border-zinc-800/60">Developments</a>
-          <a routerLink="/short-stay" (click)="mobileOpen.set(false)" class="hover:text-red-500 py-1 border-b border-zinc-800/60">Short-Stay Suites</a>
-
-          <a routerLink="/services" (click)="mobileOpen.set(false)" class="hover:text-red-500 py-1 border-b border-zinc-800/60">Core Services</a>
-          <a routerLink="/about" (click)="mobileOpen.set(false)" class="hover:text-red-500 py-1 border-b border-zinc-800/60">About Nigson</a>
-          <a routerLink="/contact" (click)="mobileOpen.set(false)" class="hover:text-red-500 py-1 border-b border-zinc-800/60">Contact Headquarters</a>
-          <a routerLink="/portal" (click)="mobileOpen.set(false)" class="text-red-400 py-1 border-b border-zinc-800/60">Investor Portal</a>
-          <a routerLink="/admin" (click)="mobileOpen.set(false)" class="text-zinc-400 py-1 border-b border-zinc-800/60">Executive Admin</a>
+        <nav class="flex flex-col gap-3.5 text-xs uppercase tracking-[0.16em] font-medium">
+          <a
+            *ngFor="let item of navLinks"
+            [routerLink]="item.path"
+            routerLinkActive="text-red-500 font-bold border-red-600/70"
+            (click)="mobileOpen.set(false)"
+            class="hover:text-red-500 py-2 min-h-[44px] flex items-center border-b border-zinc-800/60"
+          >
+            {{ item.mobileLabel }}
+          </a>
+          <a routerLink="/admin" routerLinkActive="text-red-500 font-bold" (click)="mobileOpen.set(false)" class="text-zinc-400 py-2 min-h-[44px] flex items-center border-b border-zinc-800/60">Executive Admin</a>
         </nav>
 
         <div class="mt-8 flex flex-col gap-3">
@@ -225,7 +184,7 @@ import { filter } from 'rxjs';
               (click)="mobileOpen.set(false)"
               class="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs tracking-widest uppercase rounded text-center block transition-colors"
             >
-              Login to Portal
+              Admin Login
             </a>
           </ng-container>
 
@@ -244,11 +203,11 @@ import { filter } from 'rxjs';
             </div>
 
             <a
-              [routerLink]="authService.currentUser()?.role === 'admin' ? '/admin' : '/portal'"
+              routerLink="/admin"
               (click)="mobileOpen.set(false)"
               class="w-full py-3 bg-red-600 text-white font-semibold text-xs tracking-widest uppercase rounded text-center block"
             >
-              {{ authService.currentUser()?.role === 'admin' ? 'Open Admin Console' : 'Open Investor Vault' }}
+              Open Admin Console
             </a>
 
             <button
@@ -281,6 +240,15 @@ export class NavbarComponent {
   mobileOpen = signal<boolean>(false);
   profileMenuOpen = signal<boolean>(false);
   whatsapp = WHATSAPP;
+
+  navLinks = [
+    { path: '/properties', label: 'Properties', mobileLabel: 'Properties' },
+    { path: '/projects', label: 'Developments', mobileLabel: 'Developments' },
+    { path: '/short-stay', label: 'Short-Stay', mobileLabel: 'Short-Stay Suites' },
+    { path: '/services', label: 'Services', mobileLabel: 'Core Services' },
+    { path: '/about', label: 'About', mobileLabel: 'About Nigson' },
+    { path: '/contact', label: 'Contact', mobileLabel: 'Contact Headquarters' }
+  ];
 
   constructor() {
     this.checkRoute(this.router.url);

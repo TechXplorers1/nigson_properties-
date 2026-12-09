@@ -59,22 +59,12 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./pages/auth/login.component').then(m => m.LoginComponent),
-    title: 'Private Client Portal Authentication — Nigson Properties Limited'
-  },
-  {
-    path: 'signup',
-    loadComponent: () => import('./pages/auth/signup.component').then(m => m.SignupComponent),
-    title: 'Investor Onboarding — Nigson Properties Limited'
+    title: 'Executive Admin Authentication — Nigson Properties Limited'
   },
   {
     path: 'forgot-password',
     loadComponent: () => import('./pages/auth/forgot-password.component').then(m => m.ForgotPasswordComponent),
     title: 'Reset Password — Nigson Properties Limited'
-  },
-  {
-    path: 'portal',
-    loadComponent: () => import('./pages/portal/portal.component').then(m => m.PortalComponent),
-    title: 'Client Portal Vault — Nigson Properties Limited'
   },
   {
     path: 'admin',

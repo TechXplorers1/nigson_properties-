@@ -8,8 +8,8 @@ import { FormsModule } from '@angular/forms';
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule],
   template: `
-    <div class="min-h-screen flex items-center justify-center p-6 bg-[#0B0C10] text-white font-sans">
-      <div class="max-w-md w-full bg-[#16171F] border border-white/10 rounded-2xl p-8 sm:p-10 shadow-2xl space-y-6">
+    <div class="min-h-dvh flex items-center justify-center p-4 sm:p-6 bg-[#0B0C10] text-white font-sans">
+      <div class="max-w-md w-full bg-[#16171F] border border-white/10 rounded-2xl p-6 sm:p-10 shadow-2xl space-y-6">
         <div>
           <a routerLink="/login" class="text-xs font-semibold text-zinc-400 hover:text-red-500 transition-colors">
             ← Back to Sign In
@@ -31,7 +31,7 @@ import { FormsModule } from '@angular/forms';
               required
               [(ngModel)]="email"
               name="email"
-              placeholder="investor@holdingcorp.com"
+              placeholder="admin@nigson.com"
               class="w-full border border-white/20 bg-black/50 px-3.5 py-2.5 text-xs text-white outline-none focus:border-red-600 rounded"
             />
           </div>

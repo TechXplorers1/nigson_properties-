@@ -9,25 +9,27 @@ import { CmsService } from '../../services/cms.service';
   standalone: true,
   imports: [CommonModule, SubpageHeroComponent],
   template: `
-    <div class="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
-      <app-subpage-hero
-        [kicker]="cms.hero.kicker"
-        [title]="cms.hero.title"
-        [highlight]="cms.hero.highlight"
-        [subtitle]="cms.hero.subtitle"
-        [breadcrumbs]="[{ label: 'About Nigson' }]"
-        [bgImage]="cms.hero.bgImage"
-      >
-        <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-300 font-medium">
-          <span *ngFor="let b of cms.hero.badges" class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> {{ b }}
-          </span>
-        </div>
-      </app-subpage-hero>
+    <div class="min-h-dvh bg-white text-zinc-900 font-sans flex flex-col">
+      <div *ngIf="cmsService.isSectionVisible('about', 'hero')">
+        <app-subpage-hero
+          [kicker]="cms.hero.kicker"
+          [title]="cms.hero.title"
+          [highlight]="cms.hero.highlight"
+          [subtitle]="cms.hero.subtitle"
+          [breadcrumbs]="[{ label: 'About Nigson' }]"
+          [bgImage]="cms.hero.bgImage"
+        >
+          <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-300 font-medium">
+            <span *ngFor="let b of cms.hero.badges" class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> {{ b }}
+            </span>
+          </div>
+        </app-subpage-hero>
+      </div>
 
-      <main class="flex-1 mx-auto max-w-7xl px-6 md:px-12 py-20 w-full space-y-24">
+      <main class="flex-1 mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-20 w-full space-y-14 sm:space-y-24">
         <!-- Origin & Brand Narrative Section (Client PDF 2 Section A) -->
-        <section class="grid lg:grid-cols-12 gap-12 items-center">
+        <section id="narrative" *ngIf="cmsService.isSectionVisible('about', 'narrative')" class="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div class="lg:col-span-6 space-y-6">
             <p class="kicker text-red-600">{{ cms.narrative.kicker }}</p>
             <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-zinc-950 leading-tight">
@@ -43,7 +45,7 @@ import { CmsService } from '../../services/cms.service';
               {{ cms.narrative.p3 }}
             </p>
 
-            <div class="grid grid-cols-3 gap-6 pt-6 border-t border-zinc-200">
+            <div id="stats" *ngIf="cmsService.isSectionVisible('about', 'stats')" class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 pt-6 border-t border-zinc-200">
               <div>
                 <span class="font-serif text-3xl font-bold text-red-600 tabular-nums">{{ cms.stats.decadeLabel }}</span>
                 <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400 block mt-1">{{ cms.stats.decadeSub }}</span>
@@ -59,7 +61,7 @@ import { CmsService } from '../../services/cms.service';
             </div>
           </div>
 
-          <div class="lg:col-span-6 rounded-3xl overflow-hidden aspect-[4/3] bg-zinc-950 relative shadow-xl">
+          <div id="board-card" *ngIf="cmsService.isSectionVisible('about', 'boardCard')" class="lg:col-span-6 rounded-3xl overflow-hidden aspect-[4/3] bg-zinc-950 relative shadow-xl">
             <img [src]="cms.boardCard.image" [alt]="cms.boardCard.title" class="w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80"></div>
             <div class="absolute bottom-6 left-6 right-6 text-white">
@@ -70,7 +72,7 @@ import { CmsService } from '../../services/cms.service';
         </section>
 
         <!-- Vision & Mission (Client PDF 2 Section B) -->
-        <section class="grid md:grid-cols-2 gap-8">
+        <section id="mission-vision" *ngIf="cmsService.isSectionVisible('about', 'missionVision')" class="grid md:grid-cols-2 gap-8">
           <div class="p-8 sm:p-10 rounded-3xl bg-zinc-50 border border-zinc-200 shadow-sm flex flex-col justify-between">
             <div>
               <div class="h-12 w-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mb-6 font-bold text-xl">
@@ -99,7 +101,7 @@ import { CmsService } from '../../services/cms.service';
               </p>
               
               <!-- 3 Pillars from PDF 2 -->
-              <div class="grid grid-cols-3 gap-3 mt-6 pt-6 border-t border-white/10 text-center">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6 pt-6 border-t border-white/10 text-center">
                 <div class="p-3 bg-white/5 rounded-xl border border-white/10">
                   <span class="font-serif font-bold text-sm text-red-400 block">Property</span>
                   <span class="text-[0.65rem] uppercase tracking-wider text-zinc-400">Excellence</span>
@@ -121,7 +123,7 @@ import { CmsService } from '../../services/cms.service';
         </section>
 
         <!-- Our Core Values (Client PDF 2 Section B - 7 Values) -->
-        <section class="space-y-10">
+        <section id="core-values" *ngIf="cmsService.isSectionVisible('about', 'coreValues')" class="space-y-10">
           <div class="text-center max-w-3xl mx-auto">
             <p class="kicker text-red-600">The Nigson Standard</p>
             <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl font-medium text-zinc-950 mt-1">
@@ -153,7 +155,7 @@ import { CmsService } from '../../services/cms.service';
         </section>
 
         <!-- Why Choose Us? (Client PDF 2 Section D - 6 Pillars) -->
-        <section class="rounded-3xl border border-zinc-200 bg-[#FAF9F6] p-8 md:p-14 space-y-12">
+        <section id="why-choose" *ngIf="cmsService.isSectionVisible('about', 'whyChoose')" class="rounded-3xl border border-zinc-200 bg-[#FAF9F6] p-8 md:p-14 space-y-12">
           <div class="text-center max-w-3xl mx-auto">
             <p class="kicker text-red-600">Value Proposition</p>
             <h2 class="font-serif text-3xl md:text-4xl font-medium text-zinc-950 mt-1">
@@ -172,6 +174,61 @@ import { CmsService } from '../../services/cms.service';
                 </div>
                 <h3 class="font-serif text-lg font-bold text-zinc-950 mb-2">{{ p.title }}</h3>
                 <p class="text-xs text-zinc-600 leading-relaxed font-light">{{ p.desc }}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Corporate Logos & Brand Identity Guidelines -->
+        <section class="rounded-3xl border border-zinc-200 bg-white p-5 sm:p-8 md:p-12 shadow-sm">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-zinc-100 pb-6 mb-8">
+            <div>
+              <p class="kicker text-red-600">Corporate Brand Architecture</p>
+              <h2 class="font-serif text-3xl md:text-4xl font-medium text-zinc-950 mt-1">
+                Official Logos &amp; Brand Guidelines
+              </h2>
+              <p class="text-xs sm:text-sm text-zinc-500 mt-2 max-w-2xl">
+                Official Nigson Properties Limited and Nigson Shortlet hospitality brand marks alongside our corporate visual standards manual.
+              </p>
+            </div>
+            <a
+              href="/assets/nigson-brand-guidelines.pdf"
+              target="_blank"
+              rel="noopener"
+              class="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-zinc-950 hover:bg-red-600 text-white text-xs font-bold uppercase tracking-wider transition-colors"
+            >
+              Brand Identity Guidelines (PDF) ↗
+            </a>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-6">
+            <div class="rounded-2xl border border-zinc-200 bg-zinc-50 p-6 flex flex-col items-center justify-between text-center gap-4">
+              <div class="h-28 w-full flex items-center justify-center bg-white rounded-xl border border-zinc-100 p-4">
+                <img src="/assets/nigson-properties-logo.png" alt="Nigson Properties Official Transparent Logo" class="max-h-full max-w-full object-contain" />
+              </div>
+              <div>
+                <p class="text-sm font-bold text-zinc-950">Nigson Properties Logo (PNG)</p>
+                <p class="text-[0.7rem] text-zinc-500 mt-0.5">Primary transparent skyline mark</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-zinc-200 bg-zinc-50 p-6 flex flex-col items-center justify-between text-center gap-4">
+              <div class="h-28 w-full flex items-center justify-center bg-white rounded-xl border border-zinc-100 p-4">
+                <img src="/assets/nigson-properties-logo.jpg" alt="Nigson Properties Horizontal Emblem" class="max-h-full max-w-full object-contain" />
+              </div>
+              <div>
+                <p class="text-sm font-bold text-zinc-950">Nigson Properties Wordmark (JPG)</p>
+                <p class="text-[0.7rem] text-zinc-500 mt-0.5">High-contrast print &amp; dossier emblem</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-zinc-200 bg-zinc-50 p-6 flex flex-col items-center justify-between text-center gap-4">
+              <div class="h-28 w-full flex items-center justify-center bg-white rounded-xl border border-zinc-100 p-4">
+                <img src="/assets/nigson-shortlet-logo.png" alt="Nigson Shortlet Hospitality Logo" class="max-h-full max-w-full object-contain" />
+              </div>
+              <div>
+                <p class="text-sm font-bold text-zinc-950">Nigson Shortlet Logo (PNG)</p>
+                <p class="text-[0.7rem] text-zinc-500 mt-0.5">Luxury short-stay &amp; concierge division</p>
               </div>
             </div>
           </div>

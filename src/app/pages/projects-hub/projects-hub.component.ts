@@ -7,41 +7,80 @@ import { projects, Project } from '../../models/data';
 import { CmsService } from '../../services/cms.service';
 
 type StatusFilter = 'all' | 'completed' | 'ongoing';
-type CategoryFilter = 'all' | 'Construction' | 'Property Management' | 'Short Stay';
 
 @Component({
   selector: 'app-projects-hub',
   standalone: true,
   imports: [CommonModule, RouterLink, SubpageHeroComponent],
   template: `
-    <div class="min-h-screen bg-zinc-50 text-zinc-900 font-sans flex flex-col">
+    <div class="min-h-dvh bg-zinc-50 text-zinc-900 font-sans flex flex-col">
       <!-- Subpage Hero -->
-      <app-subpage-hero
-        [kicker]="cms.hero.kicker"
-        [title]="cms.hero.title"
-        [highlight]="cms.hero.highlight"
-        [subtitle]="cms.hero.subtitle"
-        [breadcrumbs]="[{ label: 'Portfolio' }]"
-        [bgImage]="cms.hero.bgImage"
-      >
-        <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-300 font-medium">
-          <span *ngFor="let b of cms.hero.badges" class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> {{ b }}
-          </span>
-        </div>
-      </app-subpage-hero>
+      <div id="hero" *ngIf="cmsService.isSectionVisible('projects', 'hero')">
+        <app-subpage-hero
+          [kicker]="cms.hero.kicker"
+          [title]="cms.hero.title"
+          [highlight]="cms.hero.highlight"
+          [subtitle]="cms.hero.subtitle"
+          [breadcrumbs]="[{ label: 'Portfolio' }]"
+          [bgImage]="cms.hero.bgImage"
+        >
+          <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-300 font-medium">
+            <span *ngFor="let b of cms.hero.badges" class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> {{ b }}
+            </span>
+          </div>
+        </app-subpage-hero>
+      </div>
 
       <!-- Main Content Container -->
-      <main class="flex-1 mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-10 w-full">
+      <main class="flex-1 mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-8 sm:py-10 w-full">
+
+        <!-- Portfolio Stats & Matrix Header -->
+        <div
+          id="stats"
+          *ngIf="cmsService.isSectionVisible('projects', 'stats')"
+          class="grid sm:grid-cols-2 gap-5 mb-8"
+        >
+          <div class="bg-white border border-zinc-200/90 rounded-2xl p-6 shadow-xs flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">{{ cms.stats.unitsLabel }}</span>
+              <p class="font-serif text-4xl font-bold text-zinc-950 mt-1 tabular-nums">{{ cms.stats.units }}</p>
+              <span class="text-xs text-zinc-500 mt-1 block">{{ cms.stats.unitsSub }}</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center font-bold text-lg">
+              🏢
+            </div>
+          </div>
+
+          <div class="bg-white border border-zinc-200/90 rounded-2xl p-6 shadow-xs flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">{{ cms.stats.rateLabel }}</span>
+              <p class="font-serif text-4xl font-bold text-emerald-600 mt-1 tabular-nums">{{ cms.stats.rate }}</p>
+              <span class="text-xs text-zinc-500 mt-1 block">{{ cms.stats.rateSub }}</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg">
+              ✓
+            </div>
+          </div>
+        </div>
+
+        <div
+          id="matrixHeader"
+          *ngIf="cmsService.isSectionVisible('projects', 'matrixHeader')"
+          class="mb-6"
+        >
+          <h2 class="font-serif text-3xl md:text-4xl font-medium text-zinc-950">{{ cms.matrixHeader.title }}</h2>
+          <p class="mt-1.5 text-sm text-zinc-500 max-w-2xl">{{ cms.matrixHeader.subtitle }}</p>
+        </div>
 
         <!-- Filter Controls Header -->
-        <div class="bg-white border border-zinc-200/90 rounded-2xl p-6 shadow-sm mb-10">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="bg-white border border-zinc-200/90 rounded-2xl p-5 sm:p-6 shadow-sm mb-10">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             
             <!-- Status Tabs (Completed vs Ongoing vs All) -->
             <div>
               <label class="text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 block mb-2">Development Status</label>
-              <div class="inline-flex p-1 bg-zinc-100 rounded-xl gap-1">
+              <div class="inline-flex flex-wrap p-1 bg-zinc-100 rounded-xl gap-1">
                 <button
                   (click)="setStatusFilter('all')"
                   class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer"
@@ -68,159 +107,13 @@ type CategoryFilter = 'all' | 'Construction' | 'Property Management' | 'Short St
               </div>
             </div>
 
-            <!-- Category Filter Chips -->
-            <div>
-              <label class="text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 block mb-2">Category Filter</label>
-              <div class="flex flex-wrap items-center gap-2">
-                <button
-                  *ngFor="let cat of categories"
-                  (click)="setCategoryFilter(cat)"
-                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer"
-                  [ngClass]="categoryFilter() === cat 
-                    ? 'bg-red-600 text-white border-red-600 shadow-sm' 
-                    : 'bg-white text-zinc-700 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50'"
-                >
-                  {{ cat === 'all' ? 'All Categories' : cat }}
-                </button>
-              </div>
-            </div>
-
-            <!-- View Switcher: Dossiers vs Table -->
-            <div class="flex items-center gap-2 self-start lg:self-end">
-              <span class="text-xs text-zinc-500">View:</span>
-              <button
-                (click)="viewMode.set('cards')"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5"
-                [ngClass]="viewMode() === 'cards' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-100'"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-                Detailed Dossiers
-              </button>
-              <button
-                (click)="viewMode.set('table')"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5"
-                [ngClass]="viewMode() === 'table' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-100'"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                Portfolio Table
-              </button>
+            <div class="text-xs font-semibold text-zinc-500 self-start md:self-end">
+              Showing <strong class="text-zinc-900">{{ filteredProjects().length }}</strong> of {{ allProjects.length }} developments
             </div>
           </div>
         </div>
 
-        <!-- VIEW 1: EXECUTIVE PORTFOLIO TABLE -->
-        <section *ngIf="viewMode() === 'table'" class="mb-14 bg-white border border-zinc-200 rounded-2xl shadow-sm overflow-hidden">
-          <div class="px-6 py-5 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-zinc-50/60">
-            <div>
-              <h3 class="font-serif text-lg font-bold text-zinc-950">Executive Project Portfolio Ledger</h3>
-              <p class="text-xs text-zinc-500">Comprehensive inventory of completed deliveries and ongoing developments</p>
-            </div>
-            <span class="text-xs font-bold px-3 py-1 bg-zinc-200 text-zinc-700 rounded-full self-start sm:self-auto">
-              {{ filteredProjects().length }} Records Found
-            </span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-zinc-200 bg-zinc-50/90 text-zinc-500 uppercase tracking-wider text-[0.68rem] font-bold">
-                  <th class="py-4 px-6">Property / Project</th>
-                  <th class="py-4 px-6">Location</th>
-                  <th class="py-4 px-6 text-center">Units</th>
-                  <th class="py-4 px-6">Status</th>
-                  <th class="py-4 px-6">Category</th>
-                  <th class="py-4 px-6 text-center">Execution</th>
-                  <th class="py-4 px-6 text-right">Dossier</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-zinc-100 font-sans">
-                <tr *ngFor="let pr of filteredProjects()" class="hover:bg-zinc-50/80 transition-colors">
-                  <td class="py-4 px-6">
-                    <div class="flex items-center gap-3">
-                      <img [src]="pr.image" [alt]="pr.name" class="w-12 h-10 object-cover rounded-lg border border-zinc-200 shrink-0 shadow-xs" />
-                      <div>
-                        <a [routerLink]="['/projects', pr.id]" class="font-bold text-zinc-950 hover:text-red-600 transition-colors text-sm">
-                          {{ pr.name }}
-                        </a>
-                        <span class="text-[0.7rem] text-zinc-400 block line-clamp-1">{{ pr.tagline }}</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="py-4 px-6 font-medium text-zinc-700">
-                    <span class="flex items-center gap-1.5">
-                      <svg class="w-3.5 h-3.5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                      {{ pr.location }}
-                    </span>
-                  </td>
-                  <td class="py-4 px-6 text-center">
-                    <span class="inline-block px-2.5 py-1 bg-zinc-100 text-zinc-800 font-bold rounded-lg tabular-nums">
-                      {{ pr.unitCount ? pr.unitCount : pr.units }}
-                    </span>
-                  </td>
-                  <td class="py-4 px-6">
-                    <span
-                      class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[0.68rem] font-bold uppercase tracking-wider"
-                      [ngClass]="{
-                        'bg-emerald-100 text-emerald-800 border border-emerald-200': pr.status === 'Completed & Sold Out',
-                        'bg-teal-100 text-teal-800 border border-teal-200': pr.status === 'Completed',
-                        'bg-amber-100 text-amber-800 border border-amber-200': pr.status === 'Shortlet',
-                        'bg-red-100 text-red-800 border border-red-200': pr.status === 'Under Construction' || pr.status === 'Ongoing'
-                      }"
-                    >
-                      <span *ngIf="pr.status.includes('Completed')" class="text-xs">✓</span>
-                      <span *ngIf="pr.status === 'Shortlet'" class="text-xs">★</span>
-                      <span *ngIf="pr.status.includes('Construction')" class="text-xs">⚡</span>
-                      {{ pr.status }}
-                    </span>
-                  </td>
-                  <td class="py-4 px-6">
-                    <span class="px-2.5 py-1 bg-zinc-100 text-zinc-700 font-semibold rounded text-[0.7rem] uppercase tracking-wider">
-                      {{ pr.category }}
-                    </span>
-                  </td>
-                  <td class="py-4 px-6 text-center">
-                    <div class="inline-flex flex-col items-center">
-                      <span class="font-bold text-xs" [ngClass]="pr.progress === 100 ? 'text-emerald-600' : 'text-red-600'">
-                        {{ pr.progress }}%
-                      </span>
-                      <div class="w-16 bg-zinc-200 h-1 rounded-full overflow-hidden mt-1">
-                        <div
-                          class="h-full rounded-full"
-                          [ngClass]="pr.progress === 100 ? 'bg-emerald-500' : 'bg-red-600'"
-                          [style.width.%]="pr.progress"
-                        ></div>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="py-4 px-6 text-right">
-                    <div class="flex items-center justify-end gap-2">
-                      <a
-                        *ngIf="pr.driveLink"
-                        [href]="pr.driveLink"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded text-[0.68rem] font-bold border border-blue-200 transition-colors inline-flex items-center gap-1"
-                        title="View Google Drive photos"
-                      >
-                        <span>Drive</span>
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                      </a>
-                      <a
-                        [routerLink]="['/projects', pr.id]"
-                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-zinc-950 hover:bg-red-600 text-white rounded text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
-                      >
-                        <span>Explore</span>
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                      </a>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- VIEW 2: DETAILED ARCHITECTURAL DOSSIER CARDS -->
+        <!-- ARCHITECTURAL PROJECT CARDS -->
         <div class="space-y-16">
           <article
             *ngFor="let pr of filteredProjects(); let i = index"
@@ -241,14 +134,33 @@ type CategoryFilter = 'all' | 'Construction' | 'Property Management' | 'Short St
                   <!-- Gradient Overlay -->
                   <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"></div>
 
+                  <button
+                    *ngIf="pr.renderings && pr.renderings.length > 1"
+                    type="button"
+                    (click)="cycleProjectImage(pr, -1)"
+                    class="absolute left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center text-xl transition-colors border border-white/15 cursor-pointer"
+                    aria-label="Previous project photo"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    *ngIf="pr.renderings && pr.renderings.length > 1"
+                    type="button"
+                    (click)="cycleProjectImage(pr, 1)"
+                    class="absolute right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center text-xl transition-colors border border-white/15 cursor-pointer"
+                    aria-label="Next project photo"
+                  >
+                    ›
+                  </button>
+
                   <!-- ROI / Appreciation Tag -->
-                  <div class="absolute left-6 top-6 bg-red-600 text-white px-4 py-2.5 rounded-xl text-center shadow-lg">
-                    <div class="font-sans font-bold text-2xl leading-none tabular-nums">+{{ pr.roi }}%</div>
-                    <div class="text-[0.58rem] font-bold uppercase tracking-widest mt-0.5">Annual Appreciation</div>
+                  <div class="absolute left-3 top-3 sm:left-6 sm:top-6 bg-red-600 text-white px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-center shadow-lg">
+                    <div class="font-sans font-bold text-lg sm:text-2xl leading-none tabular-nums">+{{ pr.roi }}%</div>
+                    <div class="text-[0.55rem] sm:text-[0.58rem] font-bold uppercase tracking-widest mt-0.5">Annual Appreciation</div>
                   </div>
 
                   <!-- Status Badge Overlay -->
-                  <div class="absolute right-6 top-6">
+                  <div class="absolute right-3 top-3 sm:right-6 sm:top-6">
                     <span
                       class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-md backdrop-blur-md"
                       [ngClass]="{
@@ -279,20 +191,22 @@ type CategoryFilter = 'all' | 'Construction' | 'Property Management' | 'Short St
 
                 <!-- Interactive Multi-Photo Gallery Thumbnail Strip -->
                 <div *ngIf="pr.renderings && pr.renderings.length > 1" class="p-3 bg-zinc-900 border-t border-zinc-800 flex items-center gap-2.5 overflow-x-auto">
-                  <span class="text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 px-2 shrink-0">Site Photos:</span>
+                  <span class="text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 px-2 shrink-0">
+                    Site Photos ({{ getActivePhotoIndex(pr) + 1 }}/{{ pr.renderings.length }}):
+                  </span>
                   <button
                     *ngFor="let photo of pr.renderings; let idx = index"
                     (click)="setActiveImage(pr.id, photo)"
                     class="relative w-16 h-12 rounded-lg overflow-hidden border-2 transition-all shrink-0 cursor-pointer"
                     [ngClass]="(activeImages[pr.id] || pr.image) === photo ? 'border-red-500 scale-105' : 'border-zinc-700 opacity-60 hover:opacity-100'"
                   >
-                    <img [src]="photo" [alt]="pr.name + ' Photo ' + (idx + 1)" class="w-full h-full object-cover" />
+                    <img [src]="photo" [alt]="pr.name + ' Photo ' + (idx + 1)" loading="lazy" class="w-full h-full object-cover" />
                   </button>
                 </div>
               </div>
 
               <!-- Data & Specifications Matrix (5 cols) -->
-              <div class="lg:col-span-5 p-8 lg:p-10 flex flex-col justify-between bg-white">
+              <div class="lg:col-span-5 p-5 sm:p-8 lg:p-10 flex flex-col justify-between bg-white">
                 <div>
                   <!-- Location Kicker & Title -->
                   <div class="flex items-center gap-2">
@@ -429,15 +343,6 @@ export class ProjectsHubComponent {
 
   // Active status filter: 'all' | 'completed' | 'ongoing'
   statusFilter = signal<StatusFilter>('all');
-  
-  // Active category filter: 'all' | 'Construction' | 'Property Management' | 'Short Stay'
-  categoryFilter = signal<CategoryFilter>('all');
-
-  // View mode: 'cards' or 'table'
-  viewMode = signal<'cards' | 'table'>('cards');
-
-  // Categories list
-  categories: CategoryFilter[] = ['all', 'Construction', 'Property Management', 'Short Stay'];
 
   // Map of active image preview per project
   activeImages: { [id: string]: string } = {};
@@ -461,12 +366,6 @@ export class ProjectsHubComponent {
       list = list.filter(p => p.statusType === 'ongoing' || p.progress < 100);
     }
 
-    // Filter by category
-    const cat = this.categoryFilter();
-    if (cat !== 'all') {
-      list = list.filter(p => p.category === cat);
-    }
-
     return list;
   });
 
@@ -474,11 +373,22 @@ export class ProjectsHubComponent {
     this.statusFilter.set(status);
   }
 
-  setCategoryFilter(category: CategoryFilter) {
-    this.categoryFilter.set(category);
-  }
-
   setActiveImage(projectId: string, imageUrl: string) {
     this.activeImages[projectId] = imageUrl;
+  }
+
+  getActivePhotoIndex(pr: Project): number {
+    const photos = pr.renderings || [];
+    if (!photos.length) return 0;
+    const cur = this.activeImages[pr.id] || pr.image;
+    const idx = photos.indexOf(cur);
+    return idx >= 0 ? idx : 0;
+  }
+
+  cycleProjectImage(pr: Project, delta: number) {
+    const photos = pr.renderings || [];
+    if (!photos.length) return;
+    const nextIdx = (this.getActivePhotoIndex(pr) + delta + photos.length) % photos.length;
+    this.activeImages[pr.id] = photos[nextIdx];
   }
 }

@@ -43,535 +43,6 @@ export interface Property {
 
 export const properties: Property[] = [
   {
-    id: "azure",
-    slug: "grand-azure-waterfront-villa",
-    title: "The Grand Azure Waterfront Villa",
-    tagline: "Sculpted Lagoon Frontage with Private Deep-Water Jetty",
-    category: "Luxury Villas",
-    location: "Banana Island",
-    address: "Zone A, Ocean Parade Way, Banana Island, Ikoyi, Lagos",
-    status: "Ready for Handover",
-    beds: 5,
-    baths: 6,
-    size: 850,
-    price: 1_250_000_000,
-    usdPrice: 835_000,
-    gbpPrice: 650_000,
-    titleDeed: "Federal Certificate of Occupancy (Federal C of O) & Governor's Consent",
-    image: "/assets/villa.jpg",
-    gallery: ["/assets/villa.jpg", "/assets/hero.jpg", "/assets/suite2.jpg", "/assets/consultation.jpg", "/assets/suite1.jpg"],
-    amenities: [
-      "Private 24ft Deep-Water Jetty",
-      "22-Metre Heated Infinity Pool",
-      "Private 12-Seat Dolby Atmos Cinema",
-      "ThyssenKrupp 6-Person Glass Elevator",
-      "40kVA Hybrid Solar & Lithium Storage Grid",
-      "En-Suite Maid & Chauffeur Quarters (2 Rooms)",
-      "Poliform Italian Fitted Chef's Kitchen",
-      "24/7 Monitored Biometric Access Control"
-    ],
-    summary: "A sculpted white villa on the lagoon edge with floor-to-ceiling glazing, a private jetty and a 22-metre infinity pool.",
-    description: "Conceived as an architectural sanctuary where water, light, and geometry converse. The Grand Azure occupies one of the rare deep-water frontages of Banana Island, engineered with Eurocode seismic-resistant foundation piling and floor-to-ceiling Schuco solar-acoustic glazing. Every detail—from the open-concept marble salon to the private wellness spa—is crafted for generational preservation.",
-    completionDate: "Immediate Handover",
-    highlights: [
-      { label: "Gross Floor Area", value: "850 m²" },
-      { label: "Covered Parking", value: "6 Luxury Vehicles" },
-      { label: "Power Autonomy", value: "100% 24/7 Solar Grid" },
-      { label: "Land Title", value: "Federal C of O" }
-    ],
-    floorPlans: [
-      {
-        level: "Ground Floor",
-        name: "Grand Salon & Waterfront Terrace",
-        sqm: 340,
-        description: "Double-height living pavilion opening directly to the infinity deck, dry kitchen, formal dining for 14, and garden court.",
-        rooms: ["Formal Salon (85m²)", "Show Kitchen & Scullery", "Guest Suite I", "Cinema Lounge", "Staff Wing"]
-      },
-      {
-        level: "First Floor",
-        name: "Private Family Suite & Terraces",
-        sqm: 290,
-        description: "Three en-suite private bedrooms, sound-insulated study room, and cantilevered sunset family terrace.",
-        rooms: ["Junior Master Suite", "Suite III & IV", "Family Gallery Lounge", "Private Office"]
-      },
-      {
-        level: "Penthouse Suite",
-        name: "Master Sanctuary & Rooftop Spa",
-        sqm: 220,
-        description: "Entire floor reserved for the primary suite with private plunge pool, his-and-hers dressing room, and outdoor fireplace.",
-        rooms: ["Primary Bedroom (72m²)", "Bespoke Italian Dressing Room", "Lagoon-View Spa Bath", "Sky Terrace"]
-      }
-    ],
-    travelTimes: [
-      { place: "Banana Island Marina & Helipad", time: "3 Mins" },
-      { place: "Lekki-Ikoyi Link Bridge", time: "8 Mins" },
-      { place: "Victoria Island Financial Core", time: "14 Mins" },
-      { place: "Murtala Muhammed Int'l Airport", time: "38 Mins" }
-    ]
-  },
-  {
-    id: "sovereign",
-    slug: "sovereign-smart-penthouse",
-    title: "The Sovereign Smart Penthouse",
-    tagline: "Full-Floor Sky Sanctuary with 270° Atlantic Ocean Panorama",
-    category: "Waterfront Penthouses",
-    location: "Eko Atlantic",
-    address: "Marina District, Tower 2, Eko Atlantic City, Lagos",
-    status: "Off-Plan",
-    beds: 4,
-    baths: 5,
-    size: 650,
-    price: 850_000_000,
-    usdPrice: 565_000,
-    gbpPrice: 440_000,
-    titleDeed: "Eko Atlantic Free Zone C of O / Governor's Consent",
-    image: "/assets/penthouse.jpg",
-    gallery: ["/assets/penthouse.jpg", "/assets/suite1.jpg", "/assets/towers.jpg", "/assets/hero.jpg"],
-    amenities: [
-      "Wraparound 180m² Sky Sunset Terrace",
-      "KNX Full Smart Home Automation (Lighting, Climate, Blinds)",
-      "Dedicated High-Speed Private Lift with Keycard Access",
-      "Temperature-Controlled 400-Bottle Wine Cellar",
-      "24/7 Eko Atlantic City Independent Clean Power",
-      "Residents' Executive Marina Club & Yacht Berths"
-    ],
-    summary: "Full-floor penthouse above the Atlantic with 270° ocean views and a fully automated smart-home system.",
-    description: "Rising high above the Great Wall of Lagos, The Sovereign Penthouse commands unobstructed panoramic views of the Atlantic Ocean and the vibrant city skyline. Designed with wide column-free living expanses, double-glazed insulated envelope, and European engineered timber finishes.",
-    completionDate: "Q3 2026",
-    highlights: [
-      { label: "Internal Area", value: "650 m²" },
-      { label: "Private Terrace", value: "180 m²" },
-      { label: "Expected Yield", value: "13.8% p.a." },
-      { label: "City Services", value: "Eko Free Zone" }
-    ],
-    floorPlans: [
-      {
-        level: "Level 24",
-        name: "Full Sky Residence",
-        sqm: 650,
-        description: "Entire 24th floor featuring expansive entertaining galleria, primary ocean-view suite, 3 VIP bedrooms, and wraparound terrace.",
-        rooms: ["Ocean Grand Room", "Show Bar & Kitchen", "Primary Suite with Dual Walk-in", "3 Guest Suites", "Private Lift Foyer"]
-      }
-    ],
-    travelTimes: [
-      { place: "Eko Atlantic Yacht Club", time: "2 Mins" },
-      { place: "Ahmadu Bello Way (Victoria Island)", time: "5 Mins" },
-      { place: "Ikoyi Club 1938", time: "12 Mins" }
-    ]
-  },
-  {
-    id: "obsidian",
-    slug: "obsidian-contemporary-terrace",
-    title: "The Obsidian Contemporary Terrace",
-    tagline: "Gated Mews Living with Rooftop Garden in Prime Lekki Phase 1",
-    category: "Smart Terraces",
-    location: "Lekki Phase 1",
-    address: "Off Admiralty Way, Lekki Phase 1, Lagos",
-    status: "Ready for Handover",
-    beds: 4,
-    baths: 5,
-    size: 420,
-    price: 450_000_000,
-    usdPrice: 300_000,
-    gbpPrice: 235_000,
-    titleDeed: "Lagos State Certificate of Occupancy (C of O)",
-    image: "/assets/terrace.jpg",
-    gallery: ["/assets/terrace.jpg", "/assets/suite2.jpg", "/assets/suite1.jpg", "/assets/villa.jpg"],
-    amenities: [
-      "Exclusive 8-Unit Gated Mews Community",
-      "Private Astroturf Rooftop Sky Lounge & BBQ",
-      "Dedicated 22kW Fast EV Vehicle Charger",
-      "Siemens Fitted Kitchen with Quartz Countertops",
-      "20kVA Hybrid Solar Inverter System",
-      "Integrated Perimeter Infrared Surveillance"
-    ],
-    summary: "Charcoal-clad terraces in a gated mews, finished with walnut joinery and a private rooftop lounge.",
-    description: "An intimate enclave of dark-charcoal basalt architectural terraces nestled just steps from Admiralty Way. Combining the privacy of a townhouse with the convenience and security of a modern smart gated community.",
-    completionDate: "Ready for Handover",
-    highlights: [
-      { label: "Built-up Space", value: "420 m²" },
-      { label: "Levels", value: "3 Floors + Sky Deck" },
-      { label: "Solar Storage", value: "20 kWh Lithium" },
-      { label: "Location", value: "Lekki Prime" }
-    ],
-    floorPlans: [
-      {
-        level: "Ground & Level 1",
-        name: "Living, Dining & Suites",
-        sqm: 260,
-        description: "Living area with 3.2m ceiling height, imported kitchen, and two guest rooms.",
-        rooms: ["Reception", "Kitchen", "Guest Suite", "Maid Room"]
-      },
-      {
-        level: "Level 2 & Rooftop",
-        name: "Master Suite & Sky Terrace",
-        sqm: 160,
-        description: "Master sanctuary with skylight bathroom and walkout to open-air rooftop lounge.",
-        rooms: ["Master Bedroom", "Dressing Room", "Rooftop BBQ Pavilion"]
-      }
-    ],
-    travelTimes: [
-      { place: "Admiralty Way Waterfront Restaurants", time: "2 Mins" },
-      { place: "Lekki-Ikoyi Toll Gate", time: "4 Mins" },
-      { place: "Victoria Island", time: "10 Mins" }
-    ]
-  },
-  {
-    id: "noir",
-    slug: "maison-noir-lagoon-residence",
-    title: "Maison Noir Lagoon Residence",
-    tagline: "Ultra-Prime Waterfront Estate on Ikoyi's Southern Shore",
-    category: "Luxury Villas",
-    location: "Ikoyi",
-    address: "Alexander Avenue, Old Ikoyi, Lagos",
-    status: "Off-Plan",
-    beds: 6,
-    baths: 7,
-    size: 980,
-    price: 1_600_000_000,
-    usdPrice: 1_070_000,
-    gbpPrice: 830_000,
-    titleDeed: "Lagos State Governor's Consent / Clean Freehold Root",
-    image: "/assets/hero.jpg",
-    gallery: ["/assets/hero.jpg", "/assets/villa.jpg", "/assets/suite2.jpg", "/assets/consultation.jpg"],
-    amenities: [
-      "120ft Direct Lagoon Water Frontage",
-      "Private Wellness Wing with Turkish Hammam & Sauna",
-      "Wine Tasting Lounge with Sub-Zero Preservation",
-      "Commercial TechnoGym Fitness Facility",
-      "Private Boat Dock with Jet-Ski Launchers",
-      "Clean-Energy Solar Microgrid with 60kWh Storage"
-    ],
-    summary: "An obsidian-stone residence on Ikoyi's lagoon with dusk-lit terraces and a resort-grade spa wing.",
-    description: "Maison Noir represents the zenith of contemporary tropical architecture in Old Ikoyi. Characterized by monolithic basalt volumes, reflecting pools, and floor-to-ceiling glass pavilions opening onto the tranquil lagoon.",
-    completionDate: "Q4 2026",
-    highlights: [
-      { label: "Plot Area", value: "1,450 m²" },
-      { label: "Built Area", value: "980 m²" },
-      { label: "Private Waterfront", value: "36 Metres" },
-      { label: "Staff Accommodation", value: "3 Self-Contained" }
-    ],
-    floorPlans: [
-      {
-        level: "Ground Pavilion",
-        name: "Water Courtyard & State Rooms",
-        sqm: 480,
-        description: "Dramatic cantilevered entrance leading to water court, formal salons, and state dining pavilion.",
-        rooms: ["Water Lounge", "State Dining Room", "Chef Kitchen", "Wine Cellar", "Hammam Spa"]
-      },
-      {
-        level: "Upper Sanctuary",
-        name: "Private Chambers & Master Suite",
-        sqm: 500,
-        description: "5 opulent en-suite suites including presidential master wing with private outdoor terrace.",
-        rooms: ["Presidential Master Wing", "4 Junior Suites", "Private Library", "Gymnasium"]
-      }
-    ],
-    travelTimes: [
-      { place: "Ikoyi Club 1938 Golf Course", time: "4 Mins" },
-      { place: "Bourdillon Road", time: "3 Mins" },
-      { place: "Banana Island Gate", time: "7 Mins" }
-    ]
-  },
-  {
-    id: "crest",
-    slug: "lagoon-crest-sky-duplex",
-    title: "Lagoon Crest Sky Duplex",
-    tagline: "Double-Height Architectural Wonder with Private Helipad Access",
-    category: "Waterfront Penthouses",
-    location: "Ikoyi",
-    address: "Kingsway Corridor, Ikoyi, Lagos",
-    status: "Off-Plan",
-    beds: 4,
-    baths: 5,
-    size: 560,
-    price: 720_000_000,
-    usdPrice: 480_000,
-    gbpPrice: 375_000,
-    titleDeed: "Federal C of O / Governor's Consent",
-    image: "/assets/towers.jpg",
-    gallery: ["/assets/towers.jpg", "/assets/penthouse.jpg", "/assets/suite1.jpg", "/assets/hero.jpg"],
-    amenities: [
-      "7-Metre Double-Height Glass Salon",
-      "Direct Private Marina & Helipad Access",
-      "Private Sky Terrace with Heated Dipping Pool",
-      "Exclusive Residents' Club & Cigar Lounge",
-      "Daikin Central Inverter HVAC System",
-      "100% Guaranteed 24/7 Redundant Power"
-    ],
-    summary: "A double-height sky duplex within the Lagoon Crest Towers, with direct marina and helipad access.",
-    description: "Suspended between water and sky, the Lagoon Crest Sky Duplex delivers double-height vertical volume with uninterrupted views toward the Lagos lagoon. Featuring custom Italian marble flooring and intelligent KNX home automation.",
-    completionDate: "Q2 2027",
-    highlights: [
-      { label: "Ceiling Height", value: "7.0 Metres" },
-      { label: "Floor Level", value: "Floors 18 & 19" },
-      { label: "Parking", value: "4 Underground Bays" },
-      { label: "Project Status", value: "Under Construction" }
-    ],
-    travelTimes: [
-      { place: "Southern Sun Ikoyi", time: "3 Mins" },
-      { place: "Falomo Roundabout", time: "5 Mins" },
-      { place: "Victoria Island", time: "8 Mins" }
-    ]
-  },
-  {
-    id: "onyx",
-    slug: "onyx-garden-terrace",
-    title: "The Onyx Garden Terrace",
-    tagline: "Landscaped Contemporary Townhomes in Serene Lekki Phase 1",
-    category: "Smart Terraces",
-    location: "Lekki Phase 1",
-    address: "Off Freedom Way, Lekki Phase 1, Lagos",
-    status: "Ready for Handover",
-    beds: 4,
-    baths: 4,
-    size: 380,
-    price: 385_000_000,
-    usdPrice: 260_000,
-    gbpPrice: 200_000,
-    titleDeed: "Lagos State C of O",
-    image: "/assets/suite1.jpg",
-    gallery: ["/assets/suite1.jpg", "/assets/terrace.jpg", "/assets/suite2.jpg", "/assets/villa.jpg"],
-    amenities: [
-      "Private Landscaped Zen Garden",
-      "Smart Biometric & RFID Keyless Entry",
-      "Custom Dedicated Work-from-Home Studio",
-      "Dedicated Maid's Quarters",
-      "Central Industrial Water Purification System",
-      "Silent Solar Hybrid Inverter Plant"
-    ],
-    summary: "Intimate four-bedroom terraces with landscaped gardens, minutes from Admiralty Way.",
-    description: "Designed for young executive families and discerning investors seeking strong rental yield. The Onyx terraces deliver a rare balance of private green gardens and low-maintenance smart urban living in prime Lekki.",
-    completionDate: "Immediate Handover",
-    highlights: [
-      { label: "Size", value: "380 m²" },
-      { label: "Garden Area", value: "45 m²" },
-      { label: "Rental Yield", value: "11.5% Historical" },
-      { label: "Handover", value: "Immediate" }
-    ],
-    travelTimes: [
-      { place: "The Palms Shopping Mall", time: "6 Mins" },
-      { place: "Admiralty Way Hub", time: "3 Mins" },
-      { place: "Lekki-Ikoyi Link", time: "5 Mins" }
-    ]
-  },
-  {
-    id: "lumina",
-    slug: "the-lumina-marina-mansion",
-    title: "The Lumina Marina Mansion",
-    tagline: "Grand Monolithic Waterfront Compound with Triple Private Mooring",
-    category: "Luxury Villas",
-    location: "Victoria Island",
-    address: "Cowrie Creek Waterfront, Victoria Island, Lagos",
-    status: "Off-Plan",
-    beds: 6,
-    baths: 7,
-    size: 1120,
-    price: 2_100_000_000,
-    usdPrice: 1_400_000,
-    gbpPrice: 1_100_000,
-    titleDeed: "Lagos State Governor's Consent / Federal C of O",
-    image: "/assets/villa.jpg",
-    gallery: ["/assets/villa.jpg", "/assets/hero.jpg", "/assets/suite2.jpg", "/assets/towers.jpg"],
-    amenities: [
-      "Triple Deep-Water Private Boat Mooring",
-      "25m Heated Infinity Pool & Sunken Firepit",
-      "Sub-Zero Commercial Catering Kitchen & Cold Room",
-      "Commercial 8-Stop Otis Elevator",
-      "60kVA Clean Solar & Battery Hybrid Grid",
-      "Integrated Armed Security Gatehouse & Panic Vault"
-    ],
-    summary: "A basalt and travertine architectural masterwork featuring private dockage, heated infinity lap pool, and bespoke wine vault.",
-    description: "The Lumina Marina Mansion is an ultra-exclusive waterfront sanctuary fronting Cowrie Creek in Victoria Island. Designed with monumental basalt stone elevations, cantilevered glass lounges, and direct open-water access for 50ft yachts.",
-    completionDate: "Q1 2027",
-    highlights: [
-      { label: "Waterfront Slip", value: "3 Yacht Slips" },
-      { label: "Gross Built Area", value: "1,120 m²" },
-      { label: "Solar Autonomy", value: "60 kWh Battery" },
-      { label: "Handover Target", value: "Q1 2027" }
-    ]
-  },
-  {
-    id: "maitama",
-    slug: "maitama-diplomatic-sky-residence",
-    title: "The Maitama Diplomatic Sky Residence",
-    tagline: "Bespoke Sky Estate Overlooking the Aso Rock & Diplomatic Enclave",
-    category: "Waterfront Penthouses",
-    location: "Abuja (Maitama)",
-    address: "Gana Street Diplomatic Quarter, Maitama, Abuja",
-    status: "Ready for Handover",
-    beds: 5,
-    baths: 6,
-    size: 780,
-    price: 1_450_000_000,
-    usdPrice: 970_000,
-    gbpPrice: 750_000,
-    titleDeed: "FCT Minister's Statutory Certificate of Occupancy",
-    image: "/assets/penthouse.jpg",
-    gallery: ["/assets/penthouse.jpg", "/assets/suite1.jpg", "/assets/towers.jpg", "/assets/hero.jpg"],
-    amenities: [
-      "Panoramic 360° Views of Abuja Green Rolling Hills",
-      "Schuco Ballistic-Grade Acoustic Glazing",
-      "Private High-Speed Biometric Lift to Foyer",
-      "Indoor Heated Hydrotherapy Plunge Pool",
-      "Dedicated 30kVA Rooftop Solar Array",
-      "Full KNX Automation with Remote Global Telemetry"
-    ],
-    summary: "Floor-to-ceiling Schuco solar glass with 360-degree views of Abuja green hills, biometric high-speed elevator, and ballistic security glass.",
-    description: "Positioned on the highest point of Maitama, this diplomatic sky residence affords sovereign-grade discretion and breathtaking vistas over the federal capital. Finished in bookmatched Calacatta marble and acoustic timber paneling.",
-    completionDate: "Immediate Handover",
-    highlights: [
-      { label: "Living Space", value: "780 m²" },
-      { label: "Sky Terrace", value: "140 m²" },
-      { label: "Title Root", value: "Statutory FCT C of O" },
-      { label: "Handover", value: "Immediate" }
-    ]
-  },
-  {
-    id: "guzape",
-    slug: "guzape-cascades-smart-terraces",
-    title: "The Guzape Cascades Smart Terraces",
-    tagline: "Terraced Hilltop Townhomes with Hanging Gardens & Solar Microgrid",
-    category: "Smart Terraces",
-    location: "Abuja (Guzape)",
-    address: "Asokoro Extension Ridge, Guzape Hills, Abuja",
-    status: "Off-Plan",
-    beds: 4,
-    baths: 5,
-    size: 450,
-    price: 420_000_000,
-    usdPrice: 280_000,
-    gbpPrice: 218_000,
-    titleDeed: "FCTA Statutory Certificate of Occupancy",
-    image: "/assets/terrace.jpg",
-    gallery: ["/assets/terrace.jpg", "/assets/suite2.jpg", "/assets/villa.jpg", "/assets/suite1.jpg"],
-    amenities: [
-      "Cascading Tiered Architecture Built into Natural Granite",
-      "Private Rooftop Heated Jacuzzi with Sunset Views",
-      "Direct 22kW Electric Vehicle Charging Ports",
-      "Poliform Custom Italian Cabinetry & Kitchen",
-      "Silent In-House Solar Hybrid Backup Inverter",
-      "24/7 Gated Perimeter with Drone Patrol System"
-    ],
-    summary: "Tiered multi-level contemporary homes engineered into the granite ridge of Guzape with private plunge pools.",
-    description: "A rare architectural blend of organic hillside topography and crisp European minimalism. Each terrace offers dual living salons, green cantilevered balconies, and high-efficiency climate automation.",
-    completionDate: "Q4 2026",
-    highlights: [
-      { label: "Townhome Area", value: "450 m²" },
-      { label: "Balcony Deck", value: "65 m²" },
-      { label: "Energy Source", value: "100% Clean Solar" },
-      { label: "Handover", value: "December 2026" }
-    ]
-  },
-  {
-    id: "atlantic",
-    slug: "atlantic-horizons-sky-villa",
-    title: "The Atlantic Horizons Sky Villa",
-    tagline: "Panoramic Sky Sanctuary with Sunset Marina Terrace",
-    category: "Waterfront Penthouses",
-    location: "Eko Atlantic",
-    address: "Ocean Boulevard, Tower 1, Eko Atlantic City, Lagos",
-    status: "Ready for Handover",
-    beds: 4,
-    baths: 5,
-    size: 610,
-    price: 920_000_000,
-    usdPrice: 615_000,
-    gbpPrice: 480_000,
-    titleDeed: "Eko Atlantic Free Zone C of O / Governor's Consent",
-    image: "/assets/towers.jpg",
-    gallery: ["/assets/towers.jpg", "/assets/penthouse.jpg", "/assets/hero.jpg", "/assets/suite1.jpg"],
-    amenities: [
-      "Direct Atlantic Ocean & Eko Atlantic Marina Panoramas",
-      "Double-Height Glass Living Pavilion (6.2m)",
-      "Dedicated Private Marina Yacht Berth Allocation",
-      "Floor-Level Private Service Quarters",
-      "24/7 Uninterrupted Free-Zone Clean Power Grid",
-      "Residents' Sky Club with Infinity Edge Pool"
-    ],
-    summary: "High-floor glass pavilion suspended above the Atlantic shoreline with private marina berthing rights.",
-    description: "Floating high above the Atlantic shoreline, this duplex sky villa combines massive glazed heights with an open terrace engineered for oceanic sea breezes and spectacular dusk sunsets.",
-    completionDate: "Immediate Handover",
-    highlights: [
-      { label: "Built-up Space", value: "610 m²" },
-      { label: "Ceiling Height", value: "6.2 Metres" },
-      { label: "Berth Rights", value: "Included in Deed" },
-      { label: "Handover", value: "Immediate" }
-    ]
-  },
-  {
-    id: "sanctuary",
-    slug: "ikoyi-sanctuary-mews",
-    title: "The Ikoyi Sanctuary Mews",
-    tagline: "Discreet Gated Enclave of 6 Bespoke Low-Rise Architectural Homes",
-    category: "Smart Terraces",
-    location: "Ikoyi",
-    address: "Cooper Road / Lugard Avenue, Old Ikoyi, Lagos",
-    status: "Off-Plan",
-    beds: 4,
-    baths: 5,
-    size: 410,
-    price: 580_000_000,
-    usdPrice: 390_000,
-    gbpPrice: 305_000,
-    titleDeed: "Federal C of O with Governor's Consent",
-    image: "/assets/suite1.jpg",
-    gallery: ["/assets/suite1.jpg", "/assets/terrace.jpg", "/assets/villa.jpg", "/assets/hero.jpg"],
-    amenities: [
-      "Private Lush Landscaped Courtyard with Reflecting Water Wall",
-      "Custom Italian Joinery & Kitchen by Dada Ateliers",
-      "Complete Bang & Olufsen In-Wall Multi-Room Audio",
-      "Private Underground Parking for 3 Cars",
-      "Clean Energy Solar Microgrid with 30kWh Lithium Bank",
-      "Direct Concierge Link to Ikoyi Club 1938"
-    ],
-    summary: "Finished with imported Italian walnut cabinetry, silent lithium microgrid, and private landscaped courtyard.",
-    description: "Nestled within the mature canopy of Old Ikoyi, The Sanctuary Mews offers peerless residential seclusion. Built with sustainable insulated concrete forms, handcrafted stone screens, and smart zoned cooling.",
-    completionDate: "Q3 2026",
-    highlights: [
-      { label: "Internal Area", value: "410 m²" },
-      { label: "Courtyard Garden", value: "50 m²" },
-      { label: "Title Heritage", value: "Federal C of O" },
-      { label: "Handover", value: "September 2026" }
-    ]
-  },
-  {
-    id: "manor",
-    slug: "banana-island-presidential-manor",
-    title: "The Banana Island Presidential Manor",
-    tagline: "Palatial Waterfront Compound with Helipad & Subterranean 8-Car Garage",
-    category: "Luxury Villas",
-    location: "Banana Island",
-    address: "Ocean Parade Extension, Banana Island, Ikoyi, Lagos",
-    status: "Ready for Handover",
-    beds: 7,
-    baths: 8,
-    size: 1350,
-    price: 2_800_000_000,
-    usdPrice: 1_870_000,
-    gbpPrice: 1_450_000,
-    titleDeed: "Federal Certificate of Occupancy & Governor's Consent",
-    image: "/assets/hero.jpg",
-    gallery: ["/assets/hero.jpg", "/assets/villa.jpg", "/assets/towers.jpg", "/assets/suite2.jpg"],
-    amenities: [
-      "FAA-Compliant Private Helipad Pad Access",
-      "Subterranean Climate-Controlled 8-Vehicle Gallery",
-      "Olympic 25m Heated Lagoon-View Infinity Pool",
-      "Private 20-Seat Dolby Cinema & Executive Boardroom",
-      "100kVA Clean Solar-Lithium Independent Microgrid",
-      "Dual Staff Apartments & Chauffeur Waiting Quarters"
-    ],
-    summary: "The crowning private residence of Banana Island with Olympic infinity edge pool, commercial chef's kitchen, and 24-seat private cinema.",
-    description: "An estate of unmatched imperial proportions occupying a commanding waterfront peninsula on Banana Island. Engineered for high-profile principals requiring uncompromised security, diplomatic entertaining facilities, and supreme tranquility.",
-    completionDate: "Immediate Handover",
-    highlights: [
-      { label: "Total Built Area", value: "1,350 m²" },
-      { label: "Land Extent", value: "2,200 m²" },
-      { label: "Subterranean Parking", value: "8 Bays" },
-      { label: "Handover Status", value: "Immediate" }
-    ]
-  },
-  {
     id: "opposite-whitesand-residence",
     slug: "opposite-whitesand-beach-estate-residences",
     title: "Opposite Whitesand Beach Estate",
@@ -590,9 +61,21 @@ export const properties: Property[] = [
     image: "/assets/whitesand-1.jpg",
     gallery: [
       "/assets/whitesand-1.jpg",
-      "/assets/whitesand-2.jpg",
       "/assets/whitesand-3.jpg",
-      "/assets/whitesand-4.jpg"
+      "/assets/whitesand-5.png",
+      "/assets/whitesand-6.png",
+      "/assets/whitesand-7.png",
+      "/assets/whitesand-8.png",
+      "/assets/whitesand-9.png",
+      "/assets/whitesand-10.png",
+      "/assets/whitesand-11.png",
+      "/assets/whitesand-12.png",
+      "/assets/whitesand-13.png",
+      "/assets/whitesand-14.png",
+      "/assets/whitesand-15.png",
+      "/assets/whitesand-16.png",
+      "/assets/whitesand-17.png",
+      "/assets/whitesand-18.png"
     ],
     amenities: [
       "5-Bedroom Fully & Semi-Detached Luxury Duplexes",
@@ -639,7 +122,16 @@ export const properties: Property[] = [
       "/assets/fatai-bankole-1.jpg",
       "/assets/fatai-bankole-2.jpg",
       "/assets/fatai-bankole-3.jpg",
-      "/assets/fatai-bankole-4.jpg"
+      "/assets/fatai-bankole-4.jpg",
+      "/assets/fatai-bankole-5.jpg",
+      "/assets/fatai-bankole-6.jpg",
+      "/assets/fatai-bankole-7.jpg",
+      "/assets/fatai-bankole-8.jpg",
+      "/assets/fatai-bankole-9.jpg",
+      "/assets/fatai-bankole-10.jpg",
+      "/assets/fatai-bankole-11.jpg",
+      "/assets/fatai-bankole-12.jpg",
+      "/assets/fatai-bankole-13.jpg"
     ],
     amenities: [
       "5-Bedroom Semi-Detached & Fully Detached Homes",
@@ -687,7 +179,9 @@ export const properties: Property[] = [
       "/assets/white-oaks-1.jpg",
       "/assets/white-oaks-2.jpg",
       "/assets/white-oaks-3.jpg",
-      "/assets/white-oaks-4.jpg"
+      "/assets/white-oaks-4.jpg",
+      "/assets/white-oaks-5.jpg",
+      "/assets/white-oaks-6.jpg"
     ],
     amenities: [
       "14 Contemporary Luxury Gated Enclave Homes",
@@ -732,7 +226,14 @@ export const properties: Property[] = [
       "/assets/olufemi-olatunji-1.jpg",
       "/assets/olufemi-olatunji-2.jpg",
       "/assets/olufemi-olatunji-3.jpg",
-      "/assets/olufemi-olatunji-4.jpg"
+      "/assets/olufemi-olatunji-4.jpg",
+      "/assets/olufemi-olatunji-5.jpg",
+      "/assets/olufemi-olatunji-6.jpg",
+      "/assets/olufemi-olatunji-7.jpg",
+      "/assets/olufemi-olatunji-8.jpg",
+      "/assets/olufemi-olatunji-9.jpg",
+      "/assets/olufemi-olatunji-10.jpg",
+      "/assets/olufemi-olatunji-11.jpg"
     ],
     amenities: [
       "9 Fully Detached & Semi-Detached Luxury Homes",
@@ -777,7 +278,13 @@ export const properties: Property[] = [
       "/assets/banana-1.jpg",
       "/assets/banana-2.jpg",
       "/assets/banana-3.jpg",
-      "/assets/banana-4.jpg"
+      "/assets/banana-4.jpg",
+      "/assets/banana-5.jpg",
+      "/assets/banana-6.jpg",
+      "/assets/banana-7.jpg",
+      "/assets/banana-8.jpg",
+      "/assets/banana-9.jpg",
+      "/assets/banana-10.jpg"
     ],
     amenities: [
       "8 Exclusive Units in Prestigious Banana Island",
@@ -838,464 +345,7 @@ export interface Project {
 }
 
 export const projects: Project[] = [
-  // 1. Opposite Whitesand Beach Estate (Completed & Sold Out - Construction)
-  {
-    id: "opposite-whitesand",
-    slug: "opposite-whitesand-beach-estate",
-    name: "Opposite Whitesand Beach Estate",
-    tagline: "Luxurious Modern 5-Bedroom Fully and Semi-Detached Duplex in Ologolo, Lekki, Lagos",
-    location: "Opposite Whitesand Beach Estate, Ologolo, Lekki",
-    image: "/assets/whitesand-1.jpg",
-    renderings: [
-      "/assets/whitesand-1.jpg",
-      "/assets/whitesand-2.jpg",
-      "/assets/whitesand-3.jpg",
-      "/assets/whitesand-4.jpg"
-    ],
-    roi: 32,
-    progress: 100,
-    handover: "Completed & Sold Out",
-    units: "6 Units",
-    unitCount: 6,
-    status: "Completed & Sold Out",
-    statusType: "completed",
-    landArea: "2,400 m²",
-    category: "Construction",
-    driveLink: "https://drive.google.com/drive/folders/17UIbH-DrYe_SFM28rwVR0d6mKeXzxjWh?usp=drive_link",
-    homeSize: "Spacious 5-bedroom fully and semi-detached duplexes",
-    bedroomsDetail: [
-      { name: "Master Bedroom", desc: "Includes a dedicated Master Lounge for ultimate relaxation." },
-      { name: "Madam’s Bedroom", desc: "Designed for premium comfort, luxury, and privacy." },
-      { name: "Children’s Bedroom (2)", desc: "Two dedicated, naturally lit children’s bedrooms." },
-      { name: "Guest Room", desc: "Separate, private guest accommodation." }
-    ],
-    bathroomsDetail: [
-      "All Rooms Ensuite: Each bedroom features a private luxury bathroom.",
-      "Visitor’s Toilet: Added convenience for guests on the ground level."
-    ],
-    livingSpaceDetail: [
-      "Living Room / Dining Area: Spacious, elegant, and filled with natural light.",
-      "Fully Fitted Kitchen: Modern appliances including cooker unit, microwave, oven, and heat extractor.",
-      "Cinema Room: Designed for family entertainment and media immersion.",
-      "Family Lounge: Cozy upstairs area for family relaxation."
-    ],
-    amenitiesDetail: [
-      "24/7 Power Supply: Uninterrupted electricity for comfort.",
-      "Solar Panels and Inverter: Reliable alternative clean power source."
-    ],
-    outdoorDetail: [
-      "Driveway / Parking Lot: Sufficient parking spaces for residents and visitors.",
-      "Security House: Dedicated fortified post for 24/7 security personnel.",
-      "BQ (Boys' Quarters): Additional functional domestic staff space."
-    ],
-    neighborhoodDetail: [
-      "Prime Location: Situated opposite White Sand Beach Estate in Ologolo, offering direct proximity to Lekki-Epe Expressway.",
-      "Nearby Lifestyle & Commercial Amenities: Circle Mall, MedPlus Pharmacy, CedarCare Hospital, Domino's Pizza, I-Fitness Gym, Mobil Filling Station, Chicken Republic, Whitesand School, banks, and marts."
-    ],
-    description: "Opposite White Sand Beach Estate, Aro-Ologolo is a luxurious modern 5-bedroom fully and semi-detached duplex community in Ologolo, Lekki, Lagos. Thoughtfully engineered with a master lounge, cinema room, fitted chef's kitchen, solar microgrid, security house, and BQ. 100% completed and fully sold out.",
-    features: [
-      "Spacious 5-Bedroom Fully & Semi-Detached Duplexes",
-      "Master Suite with Dedicated Master Lounge",
-      "Private Cinema Room & Family Lounge",
-      "Fully Fitted Kitchen with Cooker, Microwave, Oven & Extractor",
-      "24/7 Power Supply with Solar Panels & Inverter System",
-      "Driveway Parking, Security House & BQ (Boys' Quarters)"
-    ],
-    metrics: [
-      { label: "Portfolio Status", value: "Completed & Sold Out" },
-      { label: "Total Units", value: "6 Units" },
-      { label: "Category", value: "Construction" },
-      { label: "Location", value: "Ologolo, Lekki" }
-    ],
-    milestones: [
-      { title: "Land Survey & Structural Substructure Piling", date: "Q1 2023", progress: 100, status: "Completed" },
-      { title: "Superstructure Frame & Masonry Casting", date: "Q3 2023", progress: 100, status: "Completed" },
-      { title: "Turnkey Architectural Finishes & MEP Setup", date: "Q2 2024", progress: 100, status: "Completed" },
-      { title: "Commissioning & Resident Handover", date: "Q4 2024", progress: 100, status: "Completed" }
-    ],
-    phases: [
-      { name: "5-Bedroom Duplex Enclave", status: "Sold Out", units: "6 Units", priceFrom: 185_000_000 }
-    ]
-  },
-
-  // 2. Fatai Bankole (Completed & Sold Out - Construction)
-  {
-    id: "fatai-bankole",
-    slug: "fatai-bankole-residences",
-    name: "Fatai Bankole",
-    tagline: "7 Units of 5-Bedroom Semi-Detached & Fully Detached in Aro-Ologolo, Lekki",
-    location: "Fatai Bankole, Aro-Ologolo, Lekki",
-    image: "/assets/fatai-bankole-1.jpg",
-    renderings: [
-      "/assets/fatai-bankole-1.jpg",
-      "/assets/fatai-bankole-2.jpg",
-      "/assets/fatai-bankole-3.jpg",
-      "/assets/fatai-bankole-4.jpg"
-    ],
-    roi: 30,
-    progress: 100,
-    handover: "Completed & Sold Out",
-    units: "7 Units",
-    unitCount: 7,
-    status: "Completed & Sold Out",
-    statusType: "completed",
-    landArea: "2,800 m²",
-    category: "Construction",
-    homeSize: "7 units of 5 Bedroom Semi-detached and Fully detached",
-    bedroomsDetail: [
-      { name: "Master Bedroom", desc: "Spacious primary suite designed for absolute comfort." },
-      { name: "Madam’s Bedroom with Jacuzzi", desc: "Private sanctuary fitted with a relaxing hydro-massage Jacuzzi." },
-      { name: "Children’s Room (2)", desc: "Two generous ensuite bedrooms for children." },
-      { name: "Guest Room", desc: "Dedicated guest accommodation ensuring hospitality." }
-    ],
-    bathroomsDetail: [
-      "All Rooms Ensuite: Private bathroom for each room.",
-      "Jacuzzi in Madam’s Bedroom for luxury relaxation."
-    ],
-    livingSpaceDetail: [
-      "Modern living and dining areas crafted with contemporary aesthetics.",
-      "Fully Fitted Kitchen with high-grade cabinetry and modern appliances."
-    ],
-    amenitiesDetail: [
-      "Solar Panels and Inverter for continuous clean energy.",
-      "Water Treatment Plant providing purified, pressurized water.",
-      "24/7 Power Supply guarantee."
-    ],
-    outdoorDetail: [
-      "Driveway / Parking Lot with ample capacity.",
-      "Fortified Security House for round-the-clock peace of mind."
-    ],
-    neighborhoodDetail: [
-      "Prime Location near Lekki-Epe Expressway corridor.",
-      "Close to essential services, top schools, healthcare, and lifestyle hubs."
-    ],
-    description: "An architectural development of 7 units of 5-bedroom semi-detached and fully detached luxury homes in Fatai Bankole, Aro-Ologolo, Lekki. Highlights include a Madam's bedroom with Jacuzzi, water treatment plant, solar power grid, and 24/7 security. Delivered on schedule and 100% sold out.",
-    features: [
-      "7 Units of 5-Bedroom Semi-Detached & Fully Detached",
-      "Madam’s Bedroom with Jacuzzi & All Rooms Ensuite",
-      "Modern Living & Dining Areas with Fully Fitted Kitchen",
-      "Solar Panels, Inverter & Water Treatment Plant",
-      "24/7 Power Supply & Security House",
-      "Prime Lekki-Epe Expressway Proximity"
-    ],
-    metrics: [
-      { label: "Portfolio Status", value: "Completed & Sold Out" },
-      { label: "Total Units", value: "7 Residences" },
-      { label: "Category", value: "Construction" },
-      { label: "Location", value: "Aro-Ologolo, Lekki" }
-    ],
-    milestones: [
-      { title: "Site Excavation & Deep Foundation Piling", date: "Q2 2023", progress: 100, status: "Completed" },
-      { title: "Superstructure Frame & Masonry", date: "Q4 2023", progress: 100, status: "Completed" },
-      { title: "Facade Glazing & Interior Millwork", date: "Q2 2024", progress: 100, status: "Completed" },
-      { title: "Full Handover to Homeowners", date: "Q3 2024", progress: 100, status: "Completed" }
-    ],
-    phases: [
-      { name: "5-Bedroom Duplex Release", status: "Sold Out", units: "7 Units", priceFrom: 195_000_000 }
-    ]
-  },
-
-  // 3. White Oaks Estate (Completed & Sold Out - Construction)
-  {
-    id: "white-oaks-estate",
-    slug: "white-oaks-estate-ologolo",
-    name: "White Oaks Estate",
-    tagline: "14 Units of 5-Bedroom Semi-Detached & Fully Detached in Aro-Ologolo, Lekki",
-    location: "White Oaks Estate, Aro-Ologolo, Lekki",
-    image: "/assets/white-oaks-1.jpg",
-    renderings: [
-      "/assets/white-oaks-1.jpg",
-      "/assets/white-oaks-2.jpg",
-      "/assets/white-oaks-3.jpg",
-      "/assets/white-oaks-4.jpg"
-    ],
-    roi: 35,
-    progress: 100,
-    handover: "Completed & Sold Out",
-    units: "14 Units",
-    unitCount: 14,
-    status: "Completed & Sold Out",
-    statusType: "completed",
-    landArea: "5,500 m²",
-    category: "Construction",
-    homeSize: "14 units of 5 Bedroom Semi-detached and Fully detached",
-    bedroomsDetail: [
-      { name: "Master Bedroom", desc: "Grand master suite with private balcony and wardrobe." },
-      { name: "Madam’s Bedroom with Jacuzzi", desc: "Comfortable retreat with an ensuite Jacuzzi bath." },
-      { name: "Children’s Room (2)", desc: "Two children's ensuite bedrooms." },
-      { name: "Guest Room", desc: "Independent guest accommodation." }
-    ],
-    bathroomsDetail: [
-      "All Rooms Ensuite: Complete privacy for every occupant.",
-      "Jacuzzi in Madam’s Bedroom."
-    ],
-    livingSpaceDetail: [
-      "Modern living and dining areas with double-height accents.",
-      "Fully Fitted Kitchen with high-end appliances and storage."
-    ],
-    amenitiesDetail: [
-      "Solar Panels and Inverter: Eco-friendly energy security.",
-      "Water Treatment Plant: Central potable water filtration.",
-      "24/7 Power Supply: Continuous uninterrupted electricity."
-    ],
-    outdoorDetail: [
-      "Driveway / Parking Lot for residents and visitors.",
-      "Dedicated Security House with CCTV perimeter control."
-    ],
-    neighborhoodDetail: [
-      "Prime Location near Lekki-Epe Expressway.",
-      "Close to essential services, Circle Mall, international schools, and lifestyle hubs."
-    ],
-    description: "A secure, master-engineered gated residential community of 14 units of 5-bedroom semi-detached and fully detached luxury duplexes in Aro-Ologolo, Lekki. Featuring Madam's Jacuzzi suites, water treatment plant, solar energy backup, and 24/7 security. Delivered and 100% sold out.",
-    features: [
-      "14 Units of 5-Bedroom Semi-Detached & Fully Detached",
-      "Madam’s Bedroom with Jacuzzi & All Rooms Ensuite",
-      "Fully Fitted Kitchen & Modern Open-Plan Living",
-      "Solar Panels, Inverter & Clean Water Treatment",
-      "24/7 Power Supply & Fortified Security Post",
-      "Immediate Lekki-Epe Expressway Connectivity"
-    ],
-    metrics: [
-      { label: "Portfolio Status", value: "Completed & Sold Out" },
-      { label: "Total Units", value: "14 Units" },
-      { label: "Category", value: "Construction" },
-      { label: "Location", value: "Aro-Ologolo, Lekki" }
-    ],
-    milestones: [
-      { title: "Infrastructure & Civil Groundworks", date: "Q1 2022", progress: 100, status: "Completed" },
-      { title: "Structural Shells & Enclosures", date: "Q4 2022", progress: 100, status: "Completed" },
-      { title: "Road Paving, Drainage & Landscaping", date: "Q2 2023", progress: 100, status: "Completed" },
-      { title: "Final Certification & Resident Occupancy", date: "Q4 2023", progress: 100, status: "Completed" }
-    ],
-    phases: [
-      { name: "Full Community Release", status: "Sold Out", units: "14 Units", priceFrom: 175_000_000 }
-    ]
-  },
-
-  // 4. Olufemi Olatunji (Completed & Sold Out - Construction)
-  {
-    id: "olufemi-olatunji",
-    slug: "olufemi-olatunji-osapa",
-    name: "Olufemi Olatunji",
-    tagline: "9 Units of Fully & Semi-Detached Apartments on 2,100sqm in Osapa, Lekki",
-    location: "Olufemi Olatunji, Osapa, Lekki, Lagos",
-    image: "/assets/olufemi-olatunji-1.jpg",
-    renderings: [
-      "/assets/olufemi-olatunji-1.jpg",
-      "/assets/olufemi-olatunji-2.jpg",
-      "/assets/olufemi-olatunji-3.jpg",
-      "/assets/olufemi-olatunji-4.jpg"
-    ],
-    roi: 29,
-    progress: 100,
-    handover: "Completed & Sold Out",
-    units: "9 Units",
-    unitCount: 9,
-    status: "Completed & Sold Out",
-    statusType: "completed",
-    landArea: "2,100 m²",
-    category: "Construction",
-    homeSize: "9 Units of Fully detached and semi-detached apartments on 2,100sqm",
-    bedroomsDetail: [
-      { name: "Master Bedroom", desc: "Spacious primary suite with architectural luxury finishes." },
-      { name: "Madam’s Bedroom", desc: "Elegantly finished bedroom designed for privacy and tranquility." },
-      { name: "Children’s Room (2)", desc: "Two ensuite bedrooms for children." },
-      { name: "Guest Room", desc: "Ensuite guest bedroom ensuring guest discretion." }
-    ],
-    bathroomsDetail: [
-      "All rooms are ensuite: Each bedroom features a private bathroom."
-    ],
-    livingSpaceDetail: [
-      "Modern living room with high-end fittings and refined finishes."
-    ],
-    amenitiesDetail: [
-      "Solar Panels and Inverter for clean, continuous energy.",
-      "Water Treatment Plant providing clean, safe running water.",
-      "24/7 Power Supply guarantee."
-    ],
-    outdoorDetail: [
-      "Dedicated Parking Lots for residents and visitors.",
-      "Fortified Security House for 24/7 access control."
-    ],
-    neighborhoodDetail: [
-      "Proximity to Key Amenities: Located in a sought-after, quiet residential neighborhood with excellent access to Primefort Hospital, Blue Coral Health Care Services, Zenith and Polaris Banks, Chicken Republic, The Chop Box, Cold Stone/Domino’s, Burger King, Medplus Pharmacy, and neighborhood Mart Stores.",
-      "Proximity to Key Locations: 17 minutes from Ikoyi, 13 minutes from Lekki hub, 17 minutes from Victoria Island, and 26 minutes from Lagos Mainland — offering an ideal combination of convenience and connectivity."
-    ],
-    description: "An exclusive development of 9 units of fully detached and semi-detached luxury residences set on 2,100 sqm on Olufemi Olatunji Street, Osapa, Lekki. Boasting modern living rooms with high-end fittings, all ensuite bedrooms, solar power, water treatment, and central location just 13-17 mins from Lekki and Ikoyi. 100% completed and sold out.",
-    features: [
-      "9 Units of Fully & Semi-Detached on 2,100 sqm Parcel",
-      "All Rooms Ensuite (Master, Madam's, 2 Children's, Guest Room)",
-      "Modern Living Room with High-End European Fittings",
-      "Solar Panels, Inverter & Central Water Treatment Plant",
-      "24/7 Power Supply & Fortified Security House",
-      "13-17 Mins to Lekki Hub, Ikoyi & Victoria Island"
-    ],
-    metrics: [
-      { label: "Portfolio Status", value: "Completed & Sold Out" },
-      { label: "Total Units", value: "9 Units" },
-      { label: "Category", value: "Construction" },
-      { label: "Location", value: "Osapa, Lekki" }
-    ],
-    milestones: [
-      { title: "Piling & Reinforced Concrete Substructures", date: "Q1 2023", progress: 100, status: "Completed" },
-      { title: "Superstructure Frame & Masonry", date: "Q3 2023", progress: 100, status: "Completed" },
-      { title: "Interior Joinery, Flooring & Systems", date: "Q1 2024", progress: 100, status: "Completed" },
-      { title: "Complete Handover & Title Delivery", date: "Q3 2024", progress: 100, status: "Completed" }
-    ],
-    phases: [
-      { name: "Exclusive Osapa Cluster", status: "Sold Out", units: "9 Units", priceFrom: 210_000_000 }
-    ]
-  },
-
-  // 5. Nigson Villa (Completed - Property Management)
-  {
-    id: "nigson-villa",
-    slug: "nigson-villa-banana-island",
-    name: "Nigson Villa",
-    tagline: "Spacious 8 Units of 3-Bedroom & 2-Bedroom Apartments in Banana Island, Lagos",
-    location: "Banana Island, Ikoyi, Lagos",
-    image: "/assets/banana-1.jpg",
-    renderings: [
-      "/assets/banana-1.jpg",
-      "/assets/banana-2.jpg",
-      "/assets/banana-3.jpg",
-      "/assets/banana-4.jpg"
-    ],
-    roi: 26,
-    progress: 100,
-    handover: "Completed (Managed)",
-    units: "8 Units",
-    unitCount: 8,
-    status: "Completed",
-    statusType: "completed",
-    landArea: "4,200 m²",
-    category: "Property Management",
-    homeSize: "Spacious 8 Units of 3-bedroom and 2-bedroom apartments",
-    bedroomsDetail: [
-      { name: "3-Bedroom & 2-Bedroom Configurations", desc: "Each apartment includes 3 or 2 bedrooms finished to luxury international standards." }
-    ],
-    bathroomsDetail: [
-      "Each apartment includes modern bathrooms.",
-      "Visitor’s Toilet: Added convenience for visiting guests."
-    ],
-    livingSpaceDetail: [
-      "Comfortable living/dining area with contemporary interiors equipped with modern amenities.",
-      "A BQ (Boys’ Quarters) providing dedicated staff space."
-    ],
-    amenitiesDetail: [
-      "24/7 Power Supply: Uninterrupted electricity for comfort.",
-      "High-Level Security: Robust safety measures with biometric and guard access.",
-      "Ample Parking Space: Sufficient parking for residents and visitors.",
-      "Reverse Osmosis Water System: Provides purified, clean water."
-    ],
-    outdoorDetail: [
-      "Serene Environment: A tranquil, beautifully maintained atmosphere.",
-      "Swimming Pool: Perfect for relaxation, wellness, and leisure."
-    ],
-    neighborhoodDetail: [
-      "Prestigious Location: Situated in Banana Island, one of Lagos' most exclusive neighborhoods."
-    ],
-    description: "Nigson Villa is a prestigious enclave of 8 units of 3-bedroom and 2-bedroom luxury apartments situated in Banana Island, Lagos. Features a sparkling swimming pool, serene landscaped environment, reverse osmosis water purification, high-level security, and Boys' Quarters (BQ). Professionally managed by Nigson Properties Limited.",
-    features: [
-      "Spacious 8 Units of 3-Bedroom & 2-Bedroom Apartments",
-      "Contemporary Living/Dining Area & Boys’ Quarters (BQ)",
-      "Swimming Pool & Beautifully Maintained Serene Atmosphere",
-      "Reverse Osmosis (RO) Water Purification System",
-      "24/7 Power Supply & High-Level Gated Security",
-      "Prestigious Banana Island Waterfront Location"
-    ],
-    metrics: [
-      { label: "Portfolio Status", value: "Completed (Managed)" },
-      { label: "Total Units", value: "8 Residences" },
-      { label: "Category", value: "Property Management" },
-      { label: "Location", value: "Banana Island, Lagos" }
-    ],
-    milestones: [
-      { title: "Civil Engineering & Marine Bulkhead", date: "Q1 2022", progress: 100, status: "Completed" },
-      { title: "Architectural Construction & Fit-out", date: "Q3 2023", progress: 100, status: "Completed" },
-      { title: "Turnkey Commissioning", date: "Q1 2024", progress: 100, status: "Completed" },
-      { title: "Active Facility Management Operations", date: "Ongoing", progress: 100, status: "Completed" }
-    ],
-    phases: [
-      { name: "Banana Island Managed Enclave", status: "Sold Out", units: "8 Units", priceFrom: 950_000_000 }
-    ]
-  },
-
-  // 6. Benson Close (Shortlet - Short Stay)
-  {
-    id: "benson-close",
-    slug: "benson-close-ikoyi",
-    name: "Benson Close",
-    tagline: "Luxury 1-Bedroom Waterfront Short-let Apartment – Benson Close, Awolowo, Ikoyi",
-    location: "Benson Close, Awolowo, Ikoyi",
-    image: "/assets/benson-close-1.jpg",
-    renderings: [
-      "/assets/benson-close-1.jpg",
-      "/assets/benson-close-2.jpg",
-      "/assets/benson-close-3.jpg",
-      "/assets/benson-close-4.jpg"
-    ],
-    roi: 34,
-    progress: 100,
-    handover: "Active Shortlet Operation",
-    units: "1 Unit",
-    unitCount: 1,
-    status: "Shortlet",
-    statusType: "completed",
-    landArea: "650 m²",
-    category: "Short Stay",
-    homeSize: "Luxury 1-Bedroom Waterfront Short-let Apartment – Ikoyi",
-    bedroomsDetail: [
-      { name: "Furnished Master Bedroom", desc: "Designed for comfort, privacy, and serene relaxation with waterfront views." }
-    ],
-    bathroomsDetail: [
-      "Modern bathroom fitted with high-end sanitaryware."
-    ],
-    livingSpaceDetail: [
-      "Spacious living room with elegant decor.",
-      "Fully equipped kitchen with appliances, utensils, and cookware."
-    ],
-    amenitiesDetail: [
-      "Beautiful waterfront views",
-      "High-speed Wi-Fi and Smart TV",
-      "24/7 security and 24-hour power",
-      "Housekeeping visits scheduled every 2 days",
-      "Concierge services and elevator access"
-    ],
-    outdoorDetail: [
-      "Ample parking for guests and visitors",
-      "Waterfront jetty area with designated outdoor smoking"
-    ],
-    neighborhoodDetail: [
-      "Prime Benson Close, Awolowo, Ikoyi — peaceful, leafy, and central waterfront sanctuary."
-    ],
-    description: "Experience premium living in the heart of Ikoyi with this beautifully furnished 1-bedroom waterfront apartment, designed for comfort, privacy, and convenience. Whether you're visiting for business or leisure, this apartment offers a peaceful escape with stunning waterfront surroundings. Features concierge services, elevators, high-speed Wi-Fi, housekeeping every 2 days, and 24-hour power and security.",
-    features: [
-      "Beautiful Waterfront Views",
-      "Spacious Living Room & Modern Bathroom",
-      "Fully Equipped Kitchen",
-      "High-Speed Wi-Fi & Smart TV",
-      "24/7 Security & Ample Parking",
-      "Ideal for Staycations, Business Trips & Weekend Getaways"
-    ],
-    metrics: [
-      { label: "Portfolio Status", value: "Shortlet (Active)" },
-      { label: "Capacity", value: "1 Executive Suite (Max 2 Guests)" },
-      { label: "Caution Fee", value: "₦200,000 (Refundable)" },
-      { label: "Location", value: "Ikoyi, Lagos" }
-    ],
-    milestones: [
-      { title: "Architectural Renovation & Reinforcement", date: "Q2 2023", progress: 100, status: "Completed" },
-      { title: "Bespoke Interior Design & Smart Setup", date: "Q4 2023", progress: 100, status: "Completed" },
-      { title: "Hospitality Soft Launch", date: "Q1 2024", progress: 100, status: "Completed" },
-      { title: "Full Operational Deployment", date: "Active", progress: 100, status: "Completed" }
-    ],
-    phases: [
-      { name: "Luxury Waterfront 1-Bedroom Suite", status: "Selling Fast", units: "1 Suite", priceFrom: 280_000 }
-    ]
-  },
-
-  // 7. White Oaks Coastal Community (Ongoing Development)
+  // 1. White Oaks Coastal Community (Ongoing Master-Planned Development)
   {
     id: "white-oaks",
     slug: "white-oaks-coastal-community",
@@ -1312,7 +362,7 @@ export const projects: Project[] = [
     status: "Under Construction",
     statusType: "ongoing",
     landArea: "48 Hectares",
-    category: "Construction",
+    category: "Master-Planned Community",
     description: "White Oaks is Nigson's flagship coastal community redefining luxury living along the rapidly expanding Lekki Free Trade Zone corridor. Featuring an exclusive 1.2km private beach frontage, Olympic infinity pool, 18-hole golf putting green, international wellness club, and 100% clean solar microgrid.",
     features: [
       "1.2km Private Atlantic Beach Club & Boardwalk",
@@ -1342,7 +392,7 @@ export const projects: Project[] = [
     ]
   },
 
-  // 8. Ikoyi Lagoon Crest Towers (Ongoing Development)
+  // 2. Ikoyi Lagoon Crest Towers (Ongoing High-Rise Infrastructure Development)
   {
     id: "lagoon-crest",
     slug: "ikoyi-lagoon-crest-towers",
@@ -1385,6 +435,92 @@ export const projects: Project[] = [
     phases: [
       { name: "Tower 1: Executive Suites & Duplexes", status: "Selling Fast", units: "73 Units", priceFrom: 620_000_000 },
       { name: "Tower 2: Presidential Penthouses", status: "Selling Fast", units: "73 Units", priceFrom: 850_000_000 }
+    ]
+  },
+
+  // 3. Lekki Foreshore & Solar Microgrid Corridor (Completed Infrastructure Masterplan)
+  {
+    id: "lekki-foreshore-microgrid",
+    slug: "lekki-foreshore-solar-microgrid-corridor",
+    name: "Lekki Foreshore & Solar Microgrid Corridor",
+    tagline: "18-Hectare Completed Site-and-Services Estate with 2.5MW Clean Energy Infrastructure",
+    location: "Ibeju-Lekki Foreshore Axis, Lagos",
+    image: "/assets/hero.jpg",
+    renderings: ["/assets/hero.jpg", "/assets/community.jpg", "/assets/villa.jpg", "/assets/consultation.jpg"],
+    roi: 31,
+    progress: 100,
+    handover: "Completed & Commissioned",
+    units: "85 Serviced Plots & Commercial Boulevard",
+    unitCount: 85,
+    status: "Completed & Sold Out",
+    statusType: "completed",
+    landArea: "18 Hectares",
+    category: "Master-Planned Community",
+    description: "A completed master-planned infrastructure district featuring interlocked arterial roads, subterranean storm-water drainage, fiber-optic ducting, central water treatment, and a dedicated 2.5MW solar-hybrid microgrid serving the surrounding foreshore zone.",
+    features: [
+      "18-Hectare Fully Reclaimed & Paved Civil Estate Grid",
+      "Dedicated 2.5MW Hybrid Solar & Battery Microgrid Substation",
+      "Industrial Reverse Osmosis Water Treatment Facility",
+      "Underground High-Voltage Cabling & Fiber-Optic Conduit",
+      "Dual-Carriage Boulevard & Peripheral Security Watchtowers"
+    ],
+    metrics: [
+      { label: "Infrastructure Status", value: "100% Commissioned" },
+      { label: "Masterplan Scale", value: "18 Hectares" },
+      { label: "Serviced Capacity", value: "85 Parcels" },
+      { label: "Power Uptime", value: "99.9% Hybrid Solar" }
+    ],
+    milestones: [
+      { title: "Hydraulic Sand-Filling & Soil Compaction", date: "Q2 2022", progress: 100, status: "Completed" },
+      { title: "Storm Drainage, Culverts & Road Paving", date: "Q1 2023", progress: 100, status: "Completed" },
+      { title: "2.5MW Solar Microgrid & Water Plant", date: "Q4 2023", progress: 100, status: "Completed" },
+      { title: "Estate Commissioning & Title Perfection", date: "Q2 2024", progress: 100, status: "Completed" }
+    ],
+    phases: [
+      { name: "Residential & Commercial Serviced Plots", status: "Sold Out", units: "85 Parcels", priceFrom: 145_000_000 }
+    ]
+  },
+
+  // 4. Ikoyi Waterfront Bulkhead & Marine Promenade (Completed Civil & Marine Development)
+  {
+    id: "marina-bulkhead-promenade",
+    slug: "ikoyi-waterfront-bulkhead-promenade",
+    name: "Ikoyi Waterfront Bulkhead & Marine Promenade",
+    tagline: "6.5-Hectare Reinforced Shoreline Engineering, Private Yacht Slips & Precinct Infrastructure",
+    location: "Southern Ikoyi Lagoon Edge, Lagos",
+    image: "/assets/consultation.jpg",
+    renderings: ["/assets/consultation.jpg", "/assets/towers.jpg", "/assets/penthouse.jpg", "/assets/terrace.jpg"],
+    roi: 27,
+    progress: 100,
+    handover: "Completed & Active",
+    units: "24 Marina Berths & Executive Precinct",
+    unitCount: 24,
+    status: "Completed",
+    statusType: "completed",
+    landArea: "6.5 Hectares",
+    category: "Master-Planned Community",
+    description: "Specialist marine and civil infrastructure development along the southern Ikoyi waterfront, delivering 420 linear metres of steel sheet-pile bulkhead protection, granite promenade decking, private boat berths, and biometric precinct security.",
+    features: [
+      "420m Deep-Driven Steel Sheet-Pile Marine Bulkhead",
+      "24 Private Floating Yacht & Boat Docking Berths",
+      "Landscaped Waterfront Promenade & Recreation Deck",
+      "Biometric Precinct Access & Floodlight Security Matrix",
+      "Dedicated Transformer Bank & Emergency Backup Generators"
+    ],
+    metrics: [
+      { label: "Delivery Status", value: "Completed & Active" },
+      { label: "Marine Frontage", value: "420m Bulkhead" },
+      { label: "Docking Capacity", value: "24 Berths" },
+      { label: "Jurisdiction", value: "NIWA & Lagos State Approved" }
+    ],
+    milestones: [
+      { title: "Hydrographic Survey & NIWA Marine Approvals", date: "Q1 2022", progress: 100, status: "Completed" },
+      { title: "Sheet-Pile Driving & Tie-Back Anchors", date: "Q4 2022", progress: 100, status: "Completed" },
+      { title: "Granite Promenade Decking & Utility Vaults", date: "Q3 2023", progress: 100, status: "Completed" },
+      { title: "Marina Commissioning & Operations Handover", date: "Q1 2024", progress: 100, status: "Completed" }
+    ],
+    phases: [
+      { name: "Marine Promenade & Private Marina Slips", status: "Sold Out", units: "24 Berths", priceFrom: 120_000_000 }
     ]
   }
 ];
@@ -1457,7 +593,19 @@ export const suites: Suite[] = [
       "/assets/benson-close-1.jpg",
       "/assets/benson-close-2.jpg",
       "/assets/benson-close-3.jpg",
-      "/assets/benson-close-4.jpg"
+      "/assets/benson-close-4.jpg",
+      "/assets/benson-close-5.jpg",
+      "/assets/benson-close-6.jpg",
+      "/assets/benson-close-7.jpg",
+      "/assets/benson-close-8.jpg",
+      "/assets/benson-close-9.jpg",
+      "/assets/benson-close-10.jpg",
+      "/assets/benson-close-11.jpg",
+      "/assets/benson-close-12.jpg",
+      "/assets/benson-close-13.jpg",
+      "/assets/benson-close-14.jpg",
+      "/assets/benson-close-15.jpg",
+      "/assets/benson-close-16.jpg"
     ],
     rate: 280_000,
     cleaningFee: 25_000,
@@ -2777,8 +1925,7 @@ export type UserRole =
   | 'Project Director'
   | 'Senior Sales Advisor'
   | 'Hospitality & Short-Stay Desk'
-  | 'Facility & Property Manager'
-  | 'Verified Private Investor';
+  | 'Facility & Property Manager';
 
 export type UserStatus = 'Active' | 'Pending Approval' | 'Suspended';
 
@@ -2805,7 +1952,6 @@ export interface PermissionItem {
   salesAdvisor: boolean;
   hospitalityDesk: boolean;
   facilityManager: boolean;
-  investor: boolean;
 }
 
 export interface AuditLogItem {
@@ -2897,82 +2043,43 @@ export const initialUsers: AppUser[] = [
     joinedDate: 'Aug 2022',
     lastLogin: '4 hours ago',
     avatarColor: 'bg-emerald-600'
-  },
-  {
-    id: 'usr-007',
-    name: 'Chief Adeleke',
-    email: 'investor@nigson.com',
-    phone: '+234 803 777 0000',
-    role: 'Verified Private Investor',
-    status: 'Active',
-    department: 'Private Client Vault',
-    tier: 'Tier 1 Investor (Whitesand & Banana Island)',
-    joinedDate: 'Feb 2024',
-    lastLogin: 'Today, 2:15 PM',
-    avatarColor: 'bg-purple-600'
-  },
-  {
-    id: 'usr-008',
-    name: 'Dr. Ngozi Okonjo-Eze',
-    email: 'n.okonjo@diasporagroup.co.uk',
-    phone: '+44 7700 900123',
-    role: 'Verified Private Investor',
-    status: 'Active',
-    department: 'UK Diaspora Syndicate',
-    tier: 'Tier 1 Syndicate Lead (White Oaks Enclave)',
-    joinedDate: 'May 2024',
-    lastLogin: '2 days ago',
-    avatarColor: 'bg-indigo-600'
-  },
-  {
-    id: 'usr-009',
-    name: 'Tunde Balogun',
-    email: 'tunde.b@investorportal.ng',
-    phone: '+234 705 666 4321',
-    role: 'Verified Private Investor',
-    status: 'Pending Approval',
-    department: 'Investor Onboarding',
-    tier: 'Prospective Client (KYC Verification)',
-    joinedDate: 'Today',
-    lastLogin: 'Never',
-    avatarColor: 'bg-zinc-500'
   }
 ];
 
 export const initialPermissions: PermissionItem[] = [
   // Properties & Inventory
-  { id: 'p1', label: 'View Residence Dossiers & Appraisals', category: 'Properties & Inventory', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: true, facilityManager: true, investor: true },
-  { id: 'p2', label: 'Create & Publish New Residences', category: 'Properties & Inventory', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false, investor: false },
-  { id: 'p3', label: 'Edit Pricing, Multi-Currency & Details', category: 'Properties & Inventory', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: false, facilityManager: false, investor: false },
-  { id: 'p4', label: 'Delete & Archive Listed Properties', category: 'Properties & Inventory', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: false, facilityManager: false, investor: false },
+  { id: 'p1', label: 'View Residence Dossiers & Appraisals', category: 'Properties & Inventory', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: true, facilityManager: true },
+  { id: 'p2', label: 'Create & Publish New Residences', category: 'Properties & Inventory', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false },
+  { id: 'p3', label: 'Edit Pricing, Multi-Currency & Details', category: 'Properties & Inventory', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: false, facilityManager: false },
+  { id: 'p4', label: 'Delete & Archive Listed Properties', category: 'Properties & Inventory', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: false, facilityManager: false },
 
   // Master Developments
-  { id: 'p5', label: 'View Master Construction Progress', category: 'Master Developments', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: false, facilityManager: true, investor: true },
-  { id: 'p6', label: 'Certify & Update Piling / Milestone %', category: 'Master Developments', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false, investor: false },
-  { id: 'p7', label: 'Upload Site Drone Visuals & Layouts', category: 'Master Developments', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false, investor: false },
+  { id: 'p5', label: 'View Master Construction Progress', category: 'Master Developments', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: false, facilityManager: true },
+  { id: 'p6', label: 'Certify & Update Piling / Milestone %', category: 'Master Developments', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false },
+  { id: 'p7', label: 'Upload Site Drone Visuals & Layouts', category: 'Master Developments', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false },
 
   // Short-Stay Hospitality
-  { id: 'p8', label: 'View Benson Close Reservation Matrix', category: 'Short-Stay Hospitality', superAdmin: true, projectDirector: false, salesAdvisor: true, hospitalityDesk: true, facilityManager: false, investor: false },
-  { id: 'p9', label: 'Approve & Manage Guest Check-in / Out', category: 'Short-Stay Hospitality', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: true, facilityManager: false, investor: false },
-  { id: 'p10', label: 'Modify Suite Rates & Caution Deposits', category: 'Short-Stay Hospitality', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: true, facilityManager: false, investor: false },
+  { id: 'p8', label: 'View Benson Close Reservation Matrix', category: 'Short-Stay Hospitality', superAdmin: true, projectDirector: false, salesAdvisor: true, hospitalityDesk: true, facilityManager: false },
+  { id: 'p9', label: 'Approve & Manage Guest Check-in / Out', category: 'Short-Stay Hospitality', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: true, facilityManager: false },
+  { id: 'p10', label: 'Modify Suite Rates & Caution Deposits', category: 'Short-Stay Hospitality', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: true, facilityManager: false },
 
   // Lead Management & CRM
-  { id: 'p11', label: 'View All Inquiries, Sales & Inspections', category: 'Lead Management & CRM', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: true, facilityManager: true, investor: false },
-  { id: 'p12', label: 'Assign Leads & Update Interaction Status', category: 'Lead Management & CRM', superAdmin: true, projectDirector: false, salesAdvisor: true, hospitalityDesk: true, facilityManager: true, investor: false },
-  { id: 'p13', label: 'Export Lead Ledger to CSV / Spreadsheets', category: 'Lead Management & CRM', superAdmin: true, projectDirector: false, salesAdvisor: true, hospitalityDesk: false, facilityManager: false, investor: false },
+  { id: 'p11', label: 'View All Inquiries, Sales & Inspections', category: 'Lead Management & CRM', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: true, facilityManager: true },
+  { id: 'p12', label: 'Assign Leads & Update Interaction Status', category: 'Lead Management & CRM', superAdmin: true, projectDirector: false, salesAdvisor: true, hospitalityDesk: true, facilityManager: true },
+  { id: 'p13', label: 'Export Lead Ledger to CSV / Spreadsheets', category: 'Lead Management & CRM', superAdmin: true, projectDirector: false, salesAdvisor: true, hospitalityDesk: false, facilityManager: false },
 
   // Title Vault & Legal
-  { id: 'p14', label: 'View Approved Title Deeds & C of O', category: 'Title Vault & Legal', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: false, facilityManager: false, investor: true },
-  { id: 'p15', label: 'Upload Verified Survey Plans & Governor’s Consent', category: 'Title Vault & Legal', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false, investor: false },
-  { id: 'p16', label: 'Download Watermarked Architectural Blueprints', category: 'Title Vault & Legal', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false, investor: true },
+  { id: 'p14', label: 'View Approved Title Deeds & C of O', category: 'Title Vault & Legal', superAdmin: true, projectDirector: true, salesAdvisor: true, hospitalityDesk: false, facilityManager: false },
+  { id: 'p15', label: 'Upload Verified Survey Plans & Governor’s Consent', category: 'Title Vault & Legal', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false },
+  { id: 'p16', label: 'Download Watermarked Architectural Blueprints', category: 'Title Vault & Legal', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false },
 
   // Financials & Escrow
-  { id: 'p17', label: 'View Corporate Escrow & Pricing Schedules', category: 'Financials & Escrow', superAdmin: true, projectDirector: false, salesAdvisor: true, hospitalityDesk: false, facilityManager: false, investor: true },
-  { id: 'p18', label: 'Configure Banking Gateways & Paystack Keys', category: 'Financials & Escrow', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: false, facilityManager: false, investor: false },
+  { id: 'p17', label: 'View Corporate Escrow & Pricing Schedules', category: 'Financials & Escrow', superAdmin: true, projectDirector: false, salesAdvisor: true, hospitalityDesk: false, facilityManager: false },
+  { id: 'p18', label: 'Configure Banking Gateways & Paystack Keys', category: 'Financials & Escrow', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: false, facilityManager: false },
 
   // Security & Governance
-  { id: 'p19', label: 'Manage Users, Roles & Revoke Access', category: 'Security & Governance', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: false, facilityManager: false, investor: false },
-  { id: 'p20', label: 'Access System Security Audit Logs', category: 'Security & Governance', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false, investor: false }
+  { id: 'p19', label: 'Manage Users, Roles & Revoke Access', category: 'Security & Governance', superAdmin: true, projectDirector: false, salesAdvisor: false, hospitalityDesk: false, facilityManager: false },
+  { id: 'p20', label: 'Access System Security Audit Logs', category: 'Security & Governance', superAdmin: true, projectDirector: true, salesAdvisor: false, hospitalityDesk: false, facilityManager: false }
 ];
 
 export const initialAuditLogs: AuditLogItem[] = [
@@ -2980,9 +2087,7 @@ export const initialAuditLogs: AuditLogItem[] = [
   { id: 'log-102', timestamp: '45 mins ago', actor: 'Adedamola Adeyemi, PMP', role: 'Project Director', action: 'Milestone Updated', target: 'White Oaks Enclave (100% Sold Out)', ipAddress: '197.210.52.88 (Lekki)', status: 'Success' },
   { id: 'log-103', timestamp: '1 hour ago', actor: 'Ladeinde Olubukola', role: 'Senior Sales Advisor', action: 'Lead Assigned', target: 'Lead #LD-804 to Lekki Sales Desk', ipAddress: '105.112.98.14 (Victoria Island)', status: 'Success' },
   { id: 'log-104', timestamp: '2 hours ago', actor: 'Chinedu Nwosu', role: 'Hospitality Desk', action: 'Booking Confirmed', target: 'Benson Close Suite (Nov 12-16)', ipAddress: '197.211.33.5 (Ikoyi)', status: 'Success' },
-  { id: 'log-105', timestamp: '3 hours ago', actor: 'Tunde Balogun', role: 'Verified Private Investor', action: 'New Registration', target: 'Investor Portal (Pending Approval)', ipAddress: '102.89.22.19 (Abuja)', status: 'Warning' },
-  { id: 'log-106', timestamp: '5 hours ago', actor: 'System Security Guard', role: 'Automated Shield', action: 'Failed Login Blocked', target: 'Admin Console (3 Invalid Attempts)', ipAddress: '185.220.101.5 (Tor Exit)', status: 'Blocked' },
-  { id: 'log-107', timestamp: 'Yesterday', actor: 'Chief Adeleke', role: 'Verified Private Investor', action: 'Vault Document Download', target: 'Governor’s Consent Deed PDF', ipAddress: '197.210.45.10 (Banana Island)', status: 'Success' }
+  { id: 'log-106', timestamp: '5 hours ago', actor: 'System Security Guard', role: 'Automated Shield', action: 'Failed Login Blocked', target: 'Admin Console (3 Invalid Attempts)', ipAddress: '185.220.101.5 (Tor Exit)', status: 'Blocked' }
 ];
 
 export const STORAGE_KEY_USERS = 'nigson_admin_users';
@@ -3027,29 +2132,73 @@ export function persistAuditLogs(list: AuditLogItem[]): void {
 if (typeof window !== 'undefined') {
   const storedP = loadStored<Property>(STORAGE_KEY_PROPS);
   if (storedP) {
-    properties.splice(0, properties.length, ...storedP);
+    const removedPropertyIds = new Set([
+      'azure',
+      'sovereign',
+      'obsidian',
+      'noir',
+      'crest',
+      'onyx',
+      'lumina',
+      'maitama',
+      'guzape',
+      'atlantic',
+      'sanctuary',
+      'manor'
+    ]);
+    const defaultPropMap = new Map(properties.map(p => [p.id, p]));
+    const mergedProps = storedP
+      .filter(p => !removedPropertyIds.has(p.id))
+      .map(p => {
+        const def = defaultPropMap.get(p.id);
+        if (!def) return p;
+        const existing = (p.gallery || []).filter(
+          g => !(def.id === 'opposite-whitesand-residence' && (g === '/assets/whitesand-2.jpg' || g === '/assets/whitesand-4.jpg'))
+        );
+        return {
+          ...p,
+          gallery: Array.from(new Set([...existing, ...def.gallery]))
+        };
+      });
+    for (const def of properties) {
+      if (!mergedProps.some(m => m.id === def.id)) {
+        mergedProps.push(def);
+      }
+    }
+    properties.splice(0, properties.length, ...mergedProps);
+    persistProperties(properties);
   }
   const storedPrj = loadStored<Project>(STORAGE_KEY_PROJECTS);
   if (storedPrj) {
+    const removedProjectIds = new Set([
+      'opposite-whitesand',
+      'fatai-bankole',
+      'white-oaks-estate',
+      'olufemi-olatunji',
+      'nigson-villa',
+      'benson-close'
+    ]);
     const defaultMap = new Map(projects.map(p => [p.id, p]));
-    const merged = storedPrj.map(p => {
-      const def = defaultMap.get(p.id);
-      if (def) {
-        return {
-          ...def,
-          ...p,
-          image: def.image,
-          renderings: def.renderings,
-          status: def.status,
-          statusType: def.statusType,
-          units: def.units,
-          unitCount: def.unitCount,
-          category: def.category,
-          location: def.location
-        };
-      }
-      return p;
-    });
+    const merged = storedPrj
+      .filter(p => !removedProjectIds.has(p.id))
+      .map(p => {
+        const def = defaultMap.get(p.id);
+        if (def) {
+          return {
+            ...def,
+            ...p,
+            image: def.image,
+            renderings: def.renderings,
+            status: def.status,
+            statusType: def.statusType,
+            units: def.units,
+            unitCount: def.unitCount,
+            category: def.category,
+            location: def.location
+          };
+        }
+        return p;
+      });
     for (const p of projects) {
       if (!merged.some(m => m.id === p.id)) {
         merged.push(p);
@@ -3060,7 +2209,22 @@ if (typeof window !== 'undefined') {
   }
   const storedS = loadStored<Suite>(STORAGE_KEY_SUITES);
   if (storedS) {
-    suites.splice(0, suites.length, ...storedS);
+    const defaultSuiteMap = new Map(suites.map(s => [s.id, s]));
+    const mergedSuites = storedS.map(s => {
+      const def = defaultSuiteMap.get(s.id);
+      if (!def) return s;
+      return {
+        ...s,
+        gallery: Array.from(new Set([...(s.gallery || []), ...def.gallery]))
+      };
+    });
+    for (const def of suites) {
+      if (!mergedSuites.some(m => m.id === def.id)) {
+        mergedSuites.push(def);
+      }
+    }
+    suites.splice(0, suites.length, ...mergedSuites);
+    persistSuites(suites);
   }
   const storedL = loadStored<Lead>(STORAGE_KEY_LEADS);
   if (storedL) {
@@ -3068,15 +2232,28 @@ if (typeof window !== 'undefined') {
   }
   const storedU = loadStored<AppUser>(STORAGE_KEY_USERS);
   if (storedU) {
-    users.splice(0, users.length, ...storedU);
+    const staffOnly = storedU.filter(u => (u.role as string) !== 'Verified Private Investor');
+    users.splice(0, users.length, ...(staffOnly.length ? staffOnly : initialUsers));
+    if (staffOnly.length !== storedU.length) {
+      persistUsers(users);
+    }
   }
   const storedPerm = loadStored<PermissionItem>(STORAGE_KEY_PERMISSIONS);
   if (storedPerm) {
-    permissions.splice(0, permissions.length, ...storedPerm);
+    const sanitized = storedPerm.map(p => {
+      const { investor: _removed, ...rest } = p as PermissionItem & { investor?: boolean };
+      return rest as PermissionItem;
+    });
+    permissions.splice(0, permissions.length, ...sanitized);
+    persistPermissions(permissions);
   }
   const storedAudit = loadStored<AuditLogItem>(STORAGE_KEY_AUDIT);
   if (storedAudit) {
-    auditLogs.splice(0, auditLogs.length, ...storedAudit);
+    const staffAudit = storedAudit.filter(l => l.role !== 'Verified Private Investor');
+    auditLogs.splice(0, auditLogs.length, ...(staffAudit.length ? staffAudit : initialAuditLogs));
+    if (staffAudit.length !== storedAudit.length) {
+      persistAuditLogs(auditLogs);
+    }
   }
 }
 

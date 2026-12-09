@@ -37,9 +37,9 @@ interface WhyChooseItem {
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule],
   template: `
-    <div class="overflow-x-hidden font-sans bg-white text-zinc-900">
+    <div class="font-sans bg-white text-zinc-900">
       <!-- HERO SECTION -->
-      <section id="home" class="relative flex min-h-[92vh] flex-col justify-end bg-[#0B0C10] pt-[72px]">
+      <section id="hero" *ngIf="cmsService.isSectionVisible('home', 'hero')" class="relative flex min-h-[85dvh] md:min-h-[92dvh] flex-col justify-end bg-[#0B0C10] pt-20 overflow-hidden">
         <img
           [src]="cms.hero.bgImage"
           alt="Nigson waterfront villa at dusk"
@@ -47,28 +47,28 @@ interface WhyChooseItem {
         />
         <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/30 pointer-events-none"></div>
 
-        <div class="relative z-10 mx-auto w-full max-w-7xl px-6 md:px-12 pb-20 pt-24 text-white">
-          <p class="kicker text-red-500 mb-3 tracking-[0.35em]">{{ cms.hero.kicker }}</p>
-          <h1 class="max-w-6xl font-serif text-4xl leading-[1.05] sm:text-5xl md:text-6xl lg:text-[4.6rem] xl:text-[5.25rem] text-white drop-shadow-md">
+        <div class="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 md:px-12 pb-14 sm:pb-20 pt-16 sm:pt-24 text-white">
+          <p class="kicker text-red-500 mb-3 tracking-[0.25em] sm:tracking-[0.35em]">{{ cms.hero.kicker }}</p>
+          <h1 class="max-w-6xl font-serif text-3xl leading-[1.08] sm:text-5xl md:text-6xl lg:text-[4.6rem] xl:text-[5.25rem] text-white drop-shadow-md">
             <span class="block">{{ cms.hero.titleLine1 }} <em class="text-red-500 font-serif italic">{{ cms.hero.titleHighlight }}</em></span>
             <span class="block">{{ cms.hero.titleLine2 }}</span>
           </h1>
 
-          <p class="mt-6 max-w-xl text-base text-zinc-200/95 md:text-lg font-light leading-relaxed">
+          <p class="mt-4 sm:mt-6 max-w-xl text-sm sm:text-base text-zinc-200/95 md:text-lg font-light leading-relaxed">
             {{ cms.hero.subtitle }}
           </p>
 
-          <div class="mt-9 flex flex-wrap gap-4">
+          <div class="mt-7 sm:mt-9 flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4">
             <a
               [routerLink]="cms.hero.cta1Link || '/properties'"
-              class="btn-sweep flex items-center gap-2 bg-red-600 hover:bg-red-700 px-7 py-4 text-xs font-bold uppercase tracking-[0.25em] text-white rounded transition-all shadow-lg"
+              class="btn-sweep w-full sm:w-auto flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 px-6 sm:px-7 py-3.5 sm:py-4 text-xs font-bold uppercase tracking-[0.22em] text-white rounded transition-all shadow-lg"
             >
               {{ cms.hero.cta1Text }}
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
             </a>
             <button
               (click)="modalService.openInspection()"
-              class="btn-sweep border border-white/60 bg-black/30 backdrop-blur-sm px-7 py-4 text-xs font-bold uppercase tracking-[0.25em] text-white hover:bg-white hover:text-zinc-950 rounded transition-all"
+              class="btn-sweep w-full sm:w-auto border border-white/60 bg-black/30 backdrop-blur-sm px-6 sm:px-7 py-3.5 sm:py-4 text-xs font-bold uppercase tracking-[0.22em] text-white hover:bg-white hover:text-zinc-950 rounded transition-all text-center"
             >
               {{ cms.hero.cta2Text }}
             </button>
@@ -77,11 +77,11 @@ interface WhyChooseItem {
       </section>
 
       <!-- THE NIGSON STANDARD INTRO -->
-      <section class="bg-white py-24 md:py-32">
-        <div class="mx-auto grid max-w-7xl gap-12 px-6 md:px-12 md:grid-cols-2 md:gap-20">
+      <section id="standard" *ngIf="cmsService.isSectionVisible('home', 'standard')" class="bg-white py-16 sm:py-20 md:py-32">
+        <div class="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-6 md:px-12 md:grid-cols-2 md:gap-20">
           <div>
             <p class="kicker text-red-600">{{ cms.standard.kicker }}</p>
-            <blockquote class="mt-6 font-serif text-4xl italic leading-tight text-zinc-950 md:text-5xl">
+            <blockquote class="mt-4 sm:mt-6 font-serif text-3xl sm:text-4xl italic leading-tight text-zinc-950 md:text-5xl">
               {{ cms.standard.quote }} <span class="text-red-600 font-serif not-italic">{{ cms.standard.quoteHighlight }}</span> {{ cms.standard.quoteSuffix }}
             </blockquote>
           </div>
@@ -103,11 +103,11 @@ interface WhyChooseItem {
       </section>
 
       <!-- PROPERTIES SHOWCASE -->
-      <section id="properties" class="bg-[#FAF9F6] py-24 md:py-32 border-t border-zinc-200/60">
-        <div class="mx-auto max-w-7xl px-6 md:px-12">
-          <div class="mx-auto mb-14 max-w-3xl text-center">
+      <section id="properties" *ngIf="cmsService.isSectionVisible('home', 'propertiesSection')" class="bg-[#FAF9F6] py-16 sm:py-20 md:py-32 border-t border-zinc-200/60">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 md:px-12">
+          <div class="mx-auto mb-10 sm:mb-14 max-w-3xl text-center">
             <p class="kicker text-red-600">{{ cms.propertiesSection?.kicker || 'Exclusive Inventory' }}</p>
-            <h2 class="mt-4 font-serif text-4xl leading-[1.05] md:text-6xl text-zinc-950">
+            <h2 class="mt-4 font-serif text-3xl sm:text-4xl leading-[1.08] md:text-6xl text-zinc-950">
               {{ cms.propertiesSection?.title || 'Featured Residences & Estates' }}
             </h2>
             <p class="mt-4 text-zinc-500 text-sm md:text-base">
@@ -217,48 +217,21 @@ interface WhyChooseItem {
       </section>
 
       <!-- MASTER-PLANNED DEVELOPMENTS -->
-      <section id="projects" class="bg-white py-24 md:py-32">
-        <div class="mx-auto max-w-7xl px-6 md:px-12">
-          <div class="mx-auto mb-12 max-w-3xl text-center">
+      <section id="projects" *ngIf="cmsService.isSectionVisible('home', 'projectsSection')" class="bg-white py-16 sm:py-20 md:py-32">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 md:px-12">
+          <div class="mx-auto mb-10 sm:mb-12 max-w-3xl text-center">
             <p class="kicker text-red-600">{{ cms.projectsSection?.kicker || 'Track Record & Pipeline' }}</p>
-            <h2 class="mt-4 font-serif text-4xl leading-[1.05] md:text-6xl text-zinc-950">
+            <h2 class="mt-4 font-serif text-3xl sm:text-4xl leading-[1.08] md:text-6xl text-zinc-950">
               {{ cms.projectsSection?.title || 'Project' }} <em class="text-red-600 font-serif italic">{{ cms.projectsSection?.highlight || 'Portfolio Matrix' }}</em>
             </h2>
             <p class="mt-4 text-zinc-500 text-sm md:text-base">
               {{ cms.projectsSection?.subtitle || 'Showcasing 100% completed & sold-out architectural landmarks across Lekki, Banana Island, and Ikoyi, alongside next-generation master developments.' }}
             </p>
-
-            <!-- Status Tabs for Completed vs Ongoing -->
-            <div class="mt-8 inline-flex p-1.5 bg-zinc-100 rounded-2xl gap-1">
-              <button
-                (click)="projectTab.set('all')"
-                class="px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                [ngClass]="projectTab() === 'all' ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950'"
-              >
-                All Developments ({{ allProjects.length }})
-              </button>
-              <button
-                (click)="projectTab.set('completed')"
-                class="px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-                [ngClass]="projectTab() === 'completed' ? 'bg-emerald-600 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950'"
-              >
-                <span class="w-1.5 h-1.5 rounded-full" [ngClass]="projectTab() === 'completed' ? 'bg-white' : 'bg-emerald-500'"></span>
-                Completed Deliveries (6)
-              </button>
-              <button
-                (click)="projectTab.set('ongoing')"
-                class="px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-                [ngClass]="projectTab() === 'ongoing' ? 'bg-red-600 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950'"
-              >
-                <span class="w-1.5 h-1.5 rounded-full" [ngClass]="projectTab() === 'ongoing' ? 'bg-white' : 'bg-red-500'"></span>
-                Ongoing Developments (2)
-              </button>
-            </div>
           </div>
 
           <div class="grid gap-8 lg:grid-cols-2">
             <div
-              *ngFor="let pr of filteredHomeProjects()"
+              *ngFor="let pr of allProjects"
               class="lux-card group flex flex-col bg-[#0B0C10] text-white rounded-3xl overflow-hidden border border-white/10 hover:border-red-600/40 transition-all shadow-xl"
             >
               <div class="relative aspect-[16/10] overflow-hidden">
@@ -294,15 +267,15 @@ interface WhyChooseItem {
                 </div>
               </div>
 
-              <div class="flex flex-1 flex-col p-8">
-                <div class="flex items-center justify-between">
+              <div class="flex flex-1 flex-col p-5 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <p class="kicker text-red-500">{{ pr.location }}</p>
                   <span class="px-2.5 py-0.5 rounded text-[0.7rem] font-bold bg-white/10 text-white tabular-nums">
                     {{ pr.unitCount ? (pr.unitCount + ' Units') : pr.units }}
                   </span>
                 </div>
 
-                <h3 class="mt-2 font-serif text-3xl md:text-4xl text-white">
+                <h3 class="mt-2 font-serif text-2xl sm:text-3xl md:text-4xl text-white">
                   <a [routerLink]="['/projects', pr.id]" class="hover:text-red-500 transition-colors">
                     {{ pr.name }}
                   </a>
@@ -326,7 +299,7 @@ interface WhyChooseItem {
                   </div>
                 </div>
 
-                <ul class="mt-6 grid grid-cols-2 gap-2.5 text-xs text-zinc-300">
+                <ul class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-zinc-300">
                   <li *ngFor="let f of pr.features.slice(0, 4)" class="flex items-center gap-2">
                     <svg class="w-3.5 h-3.5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                     <span class="truncate">{{ f }}</span>
@@ -362,11 +335,11 @@ interface WhyChooseItem {
       </section>
 
       <!-- SHORT STAY SECTION -->
-      <section id="shortstay" class="relative bg-[#0B0C10] py-24 md:py-32 text-white">
-        <div class="relative mx-auto max-w-7xl px-6 md:px-12">
-          <div class="mx-auto mb-14 max-w-3xl text-center">
+      <section id="shortstay" *ngIf="cmsService.isSectionVisible('home', 'shortStaySection')" class="relative bg-[#0B0C10] py-16 sm:py-20 md:py-32 text-white">
+        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 md:px-12">
+          <div class="mx-auto mb-10 sm:mb-14 max-w-3xl text-center">
             <p class="kicker text-red-500">{{ cms.shortStaySection?.kicker || 'Hospitality & Executive Living' }}</p>
-            <h2 class="mt-4 font-serif text-4xl leading-[1.05] md:text-6xl text-white">
+            <h2 class="mt-4 font-serif text-3xl sm:text-4xl leading-[1.08] md:text-6xl text-white">
               {{ cms.shortStaySection?.title || 'Luxury Short Stay' }} <em class="text-red-500 font-serif italic">{{ cms.shortStaySection?.highlight || 'Apartments & Suites' }}</em>
             </h2>
             <p class="mt-4 text-zinc-400 text-sm md:text-base">
@@ -374,7 +347,7 @@ interface WhyChooseItem {
             </p>
           </div>
 
-          <div class="grid gap-8 md:grid-cols-3">
+          <div class="grid gap-6 sm:gap-8 sm:grid-cols-2 lg:grid-cols-3">
             <div
               *ngFor="let s of allSuites"
               class="lux-card group border border-white/10 bg-[#16171F] rounded overflow-hidden flex flex-col justify-between"
@@ -433,15 +406,15 @@ interface WhyChooseItem {
       </section>
 
       <!-- 7 CORE CAPABILITIES (INTERACTIVE BOOKSHELF ACCORDION) -->
-      <section id="services" class="bg-white py-24 md:py-32">
-        <div class="mx-auto max-w-7xl px-6 md:px-12">
-          <div class="mx-auto mb-14 max-w-3xl text-center">
+      <section id="services" *ngIf="cmsService.isSectionVisible('home', 'servicesSection')" class="bg-white py-16 sm:py-20 md:py-32">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 md:px-12">
+          <div class="mx-auto mb-10 sm:mb-14 max-w-3xl text-center">
             <p class="kicker text-red-600">{{ cms.servicesSection?.kicker || 'Integrated Expertise' }}</p>
-            <h2 class="mt-4 font-serif text-4xl leading-[1.05] md:text-6xl text-zinc-950">
+            <h2 class="mt-4 font-serif text-3xl sm:text-4xl leading-[1.08] md:text-6xl text-zinc-950">
               {{ cms.servicesSection?.title || 'Explore 7 Core' }} <em class="text-red-600 font-serif italic">{{ cms.servicesSection?.highlight || 'Capabilities' }}</em>
             </h2>
             <p class="mt-4 text-zinc-500 text-sm md:text-base">
-              {{ cms.servicesSection?.subtitle || 'Click on each capability tab to explore how Nigson safeguards investments across the property value chain.' }}
+              {{ cms.servicesSection?.subtitle || 'Hover over each capability to explore how Nigson safeguards investments across the property value chain.' }}
             </p>
           </div>
 
@@ -449,6 +422,7 @@ interface WhyChooseItem {
           <div class="hidden md:flex gap-3.5 h-[530px] items-stretch">
             <div
               *ngFor="let s of servicesList; let i = index"
+              (mouseenter)="activeService.set(i)"
               (click)="activeService.set(i)"
               class="group relative rounded-3xl transition-all duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] overflow-hidden cursor-pointer"
               [ngClass]="activeService() === i
@@ -515,6 +489,7 @@ interface WhyChooseItem {
           <div class="flex md:hidden flex-col gap-3">
             <div
               *ngFor="let s of servicesList; let i = index"
+              (mouseenter)="activeService.set(i)"
               (click)="activeService.set(activeService() === i ? -1 : i)"
               class="rounded-2xl transition-all duration-300 overflow-hidden border"
               [ngClass]="activeService() === i
@@ -580,11 +555,11 @@ interface WhyChooseItem {
       </section>
 
       <!-- WHY CHOOSE NIGSON PROPERTIES (3-by-2 cards grid) -->
-      <section id="why-choose" class="border-t border-zinc-200 bg-[#FAF9F6] py-24 md:py-32">
-        <div class="mx-auto max-w-7xl px-6 md:px-12">
-          <div class="mx-auto mb-14 max-w-3xl text-center">
+      <section id="why-choose" *ngIf="cmsService.isSectionVisible('home', 'whyChooseSection')" class="border-t border-zinc-200 bg-[#FAF9F6] py-16 sm:py-20 md:py-32">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 md:px-12">
+          <div class="mx-auto mb-10 sm:mb-14 max-w-3xl text-center">
             <p class="kicker text-red-600">{{ cms.whyChooseSection?.kicker || 'The Nigson Standard' }}</p>
-            <h2 class="mt-4 font-serif text-4xl leading-[1.05] md:text-6xl text-zinc-950">
+            <h2 class="mt-4 font-serif text-3xl sm:text-4xl leading-[1.08] md:text-6xl text-zinc-950">
               {{ cms.whyChooseSection?.title || 'Why Choose' }} <em class="text-red-600 font-serif italic">{{ cms.whyChooseSection?.highlight || 'Nigson Properties' }}</em>
             </h2>
             <p class="mt-4 text-zinc-500 text-sm md:text-base">
@@ -612,8 +587,8 @@ interface WhyChooseItem {
       </section>
 
       <!-- CLIENT TESTIMONIALS & REVIEWS SECTION (BRD Section 5 & 18) -->
-      <section id="testimonials" class="border-t border-zinc-200 bg-white py-24 md:py-32">
-        <div class="mx-auto max-w-7xl px-6 md:px-12">
+      <section id="testimonials" *ngIf="cmsService.isSectionVisible('home', 'testimonialsSection')" class="border-t border-zinc-200 bg-white py-16 sm:py-20 md:py-32">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 md:px-12">
           <div class="flex flex-col md:flex-row md:items-end justify-between mb-12">
             <div>
               <p class="kicker text-red-600">{{ cms.testimonialsSection?.kicker || 'Proven Trust & Reputation' }}</p>
@@ -672,7 +647,7 @@ interface WhyChooseItem {
           </div>
 
           <!-- Bottom CTAs (BRD Section 5 Contact CTA) -->
-          <div class="mt-16 p-8 md:p-12 rounded-3xl bg-zinc-950 text-white flex flex-col lg:flex-row items-center justify-between gap-8">
+          <div class="mt-12 sm:mt-16 p-6 sm:p-8 md:p-12 rounded-3xl bg-zinc-950 text-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 sm:gap-8">
             <div>
               <span class="text-xs font-bold uppercase tracking-widest text-red-500 block mb-2">Connect with Nigson Properties</span>
               <h3 class="font-serif text-2xl md:text-3xl font-bold">Ready to Experience Exceptional Real Estate?</h3>
@@ -681,23 +656,23 @@ interface WhyChooseItem {
               </p>
             </div>
 
-            <div class="flex flex-wrap gap-4 shrink-0">
+            <div class="flex flex-col sm:flex-row flex-wrap gap-3 w-full lg:w-auto shrink-0">
               <button
                 (click)="modalService.openInspection()"
-                class="px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-widest rounded transition-all"
+                class="w-full sm:w-auto px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-widest rounded transition-all text-center"
               >
                 Schedule Inspection
               </button>
               <a
                 routerLink="/contact"
-                class="px-6 py-3.5 border border-zinc-700 hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-widest rounded transition-all"
+                class="w-full sm:w-auto px-6 py-3.5 border border-zinc-700 hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-widest rounded transition-all text-center"
               >
                 Contact Us
               </a>
               <a
                 [href]="waLink('Hello Nigson Properties, I would like to enquire about your developments.')"
                 target="_blank"
-                class="px-6 py-3.5 bg-[#25D366] hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-widest rounded transition-all flex items-center gap-2"
+                class="w-full sm:w-auto px-6 py-3.5 bg-[#25D366] hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-widest rounded transition-all flex items-center justify-center gap-2"
               >
                 WhatsApp Us
               </a>
@@ -709,16 +684,17 @@ interface WhyChooseItem {
       <!-- QUICK VIEW DIALOG OVERLAY -->
       <div
         *ngIf="modalService.quickViewOpen() && modalService.quickViewProperty() as qp"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
+        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn"
         (click)="modalService.closeQuickView()"
       >
         <div
-          class="bg-white max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl relative text-zinc-900 font-sans"
+          class="bg-white max-w-3xl w-full max-h-[92dvh] overflow-y-auto shadow-2xl relative text-zinc-900 font-sans rounded-xl"
           (click)="$event.stopPropagation()"
         >
           <button
             (click)="modalService.closeQuickView()"
-            class="absolute top-4 right-4 z-10 p-2 bg-black/60 hover:bg-black text-white rounded-full transition-colors"
+            class="absolute top-3 right-3 z-10 p-2 min-w-[44px] min-h-[44px] flex items-center justify-center bg-black/65 hover:bg-black text-white rounded-full transition-colors"
+            aria-label="Close preview"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
           </button>
@@ -727,7 +703,7 @@ interface WhyChooseItem {
             <img [src]="qp.gallery[quickImgIdx]" [alt]="qp.title" class="w-full h-full object-cover" />
           </div>
 
-          <div class="flex gap-2 px-6 pt-4 overflow-x-auto">
+          <div class="flex gap-2 px-4 sm:px-6 pt-4 overflow-x-auto">
             <button
               *ngFor="let g of qp.gallery; let i = index"
               (click)="quickImgIdx = i"
@@ -738,19 +714,19 @@ interface WhyChooseItem {
             </button>
           </div>
 
-          <div class="p-6 md:p-8">
+          <div class="p-5 sm:p-6 md:p-8">
             <p class="kicker text-red-600">{{ qp.location }} · {{ qp.status }}</p>
-            <h2 class="mt-2 font-serif text-3xl font-medium text-zinc-950">{{ qp.title }}</h2>
+            <h2 class="mt-2 font-serif text-2xl sm:text-3xl font-medium text-zinc-950">{{ qp.title }}</h2>
             <p class="mt-2 text-sm text-zinc-600 leading-relaxed">{{ qp.summary }}</p>
 
-            <div class="mt-4 flex flex-wrap gap-4 text-xs font-semibold uppercase tracking-wider text-zinc-500 border-y border-zinc-100 py-3">
+            <div class="mt-4 flex flex-wrap gap-3 sm:gap-4 text-xs font-semibold uppercase tracking-wider text-zinc-500 border-y border-zinc-100 py-3">
               <span>{{ qp.beds }} Beds</span>
               <span>{{ qp.baths }} Baths</span>
               <span>{{ qp.size }} sqm</span>
               <span class="text-red-600">Solar Microgrid Included</span>
             </div>
 
-            <ul class="mt-5 grid grid-cols-2 gap-2 text-xs text-zinc-700">
+            <ul class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-700">
               <li *ngFor="let am of qp.amenities.slice(0, 6)" class="flex items-center gap-1.5">
                 <svg class="w-3.5 h-3.5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                 {{ am }}
@@ -790,25 +766,12 @@ export class HomeComponent {
     return this.cmsService.cmsData().home;
   }
 
-  // Exclusively 6 premier showcase residences and 3 flagship short-stay suites for the Home Page
+  // Exclusively 6 premier showcase residences, 2 flagship master developments, and 3 premier short-stay suites for the Home Page
   allProperties = properties.slice(0, 6);
-  allProjects = projects;
+  allProjects = projects.slice(0, 2);
   allSuites = suites.slice(0, 3);
 
-  projectTab = signal<'all' | 'completed' | 'ongoing'>('all');
-
-  filteredHomeProjects = computed(() => {
-    const tab = this.projectTab();
-    if (tab === 'completed') {
-      return this.allProjects.filter(p => p.statusType === 'completed' || p.progress === 100);
-    }
-    if (tab === 'ongoing') {
-      return this.allProjects.filter(p => p.statusType === 'ongoing' || p.progress < 100);
-    }
-    return this.allProjects;
-  });
-
-  tabs: (string | Category)[] = ['All Residences', 'Waterfront Penthouses', 'Smart Terraces', 'Luxury Villas'];
+  tabs: (string | Category)[] = ['All Residences', 'Smart Terraces', 'Luxury Villas'];
   activeTab = signal<string>('All Residences');
   activeService = signal<number>(0);
   quickImgIdx = 0;

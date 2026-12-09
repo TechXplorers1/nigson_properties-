@@ -1,20 +1,33 @@
-import { Component, signal, inject, output } from '@angular/core';
+import { Component, signal, computed, inject, output, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { CmsService, CmsContent, DEFAULT_CMS_CONTENT } from '../../services/cms.service';
+import {
+  CmsService,
+  CmsContent,
+  CmsPageKey,
+  CmsPageMeta,
+  DEFAULT_CMS_CONTENT
+} from '../../services/cms.service';
 
-export type CmsPageId = 'home' | 'properties' | 'shortStay' | 'projects' | 'services' | 'about' | 'contact';
+export type CmsPageId = CmsPageKey;
 export type CmsViewport = 'desktop' | 'laptop' | 'tablet' | 'mobile';
-export type CmsViewMode = 'split' | 'preview' | 'editor';
+export type CmsScreenMode = 'list' | 'editor';
+export type CmsStudioView = 'edit' | 'preview';
+
+export interface CmsSectionDef {
+  id: string;
+  label: string;
+  anchor: string;
+  hideable?: boolean;
+}
 
 export interface CmsPageTab {
   id: CmsPageId;
   name: string;
   route: string;
-  icon: string;
-  badge: string;
   description: string;
+  sections: CmsSectionDef[];
 }
 
 @Component({
@@ -22,395 +35,489 @@ export interface CmsPageTab {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="space-y-6 animate-fadeIn pb-12">
-      <!-- 1. CMS MODULE HEADER & CONTROLS -->
-      <div class="bg-white border border-zinc-200/90 rounded-2xl p-6 shadow-sm">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 font-sans">
-                Live Visual Page Editor & Studio
-              </span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold rounded-full">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Real-Time Synchronised
-              </span>
-            </div>
-            <h2 class="font-serif text-3xl font-bold text-zinc-950 mt-1">
-              Content Management Studio
-            </h2>
-            <p class="text-xs text-zinc-500 mt-1 max-w-2xl">
-              Inspect and edit every page across the website in real time. Switch between all 7 pages below to edit headlines, copy, hero images, banners, and contacts with an exact live visual page preview.
-            </p>
-          </div>
-
-          <!-- Top Action Bar -->
-          <div class="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              (click)="openLivePageInNewTab()"
-              class="px-3.5 py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 border border-zinc-200"
-              title="Open current page in a new browser tab"
-            >
-              <svg class="w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-              </svg>
-              <span>Live Site ↗</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="resetCurrentPage()"
-              class="px-3.5 py-2.5 bg-white hover:bg-red-50 text-zinc-600 hover:text-red-700 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 border border-zinc-200 hover:border-red-200"
-              title="Reset current page to initial corporate defaults"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              <span>Reset Page</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="saveAndPublish()"
-              class="px-5 py-2.5 bg-[#CC0D23] hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md shadow-red-600/20 cursor-pointer flex items-center gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-              </svg>
-              <span>Publish Changes</span>
-            </button>
-          </div>
+    <!-- ========================================================= -->
+    <!-- VIEW 1: PAGES DIRECTORY GRID (IMAGE 2 ARCHITECTURE)       -->
+    <!-- ========================================================= -->
+    <div *ngIf="screenMode() === 'list'" class="space-y-8 animate-fadeIn pb-12">
+      <!-- Top Header & Search Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-3xl font-bold text-zinc-950 tracking-tight font-sans">Pages</h2>
+          <p class="text-xs text-zinc-500 mt-1">
+            Full website CMS — edit every section of each page, then publish
+          </p>
         </div>
 
-        <!-- 2. ALL 7 PAGES SELECTOR TABS -->
-        <div class="mt-6 pt-5 border-t border-zinc-100">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-[0.68rem] font-bold uppercase tracking-wider text-zinc-400">
-              Select Website Page to Edit (7 Available Pages)
-            </span>
-            <span class="text-xs text-zinc-500 font-medium">
-              Currently Editing: <strong class="text-zinc-900 font-semibold">{{ activePageTab.name }}</strong> ({{ activePageTab.route }})
-            </span>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-            <button
-              *ngFor="let page of pages"
-              type="button"
-              (click)="selectPage(page.id)"
-              class="p-3 text-left rounded-xl border transition-all cursor-pointer relative group flex flex-col justify-between"
-              [ngClass]="selectedPage() === page.id
-                ? 'bg-zinc-900 text-white border-zinc-900 shadow-md ring-2 ring-red-600/30'
-                : 'bg-zinc-50 hover:bg-white text-zinc-700 border-zinc-200/90 hover:border-zinc-300'"
-            >
-              <div class="flex items-center justify-between gap-1 mb-1.5">
-                <span class="text-base leading-none">{{ page.icon }}</span>
-                <span
-                  class="text-[9px] font-mono px-1.5 py-0.5 rounded font-semibold tracking-tighter"
-                  [ngClass]="selectedPage() === page.id ? 'bg-white/20 text-white' : 'bg-zinc-200/70 text-zinc-600'"
-                >
-                  {{ page.badge }}
-                </span>
-              </div>
-              <span class="text-xs font-serif font-bold block truncate" [ngClass]="selectedPage() === page.id ? 'text-white' : 'text-zinc-900'">
-                {{ page.name }}
-              </span>
-              <span class="text-[10px] font-mono truncate block mt-0.5" [ngClass]="selectedPage() === page.id ? 'text-zinc-400' : 'text-zinc-400'">
-                {{ page.route }}
-              </span>
-            </button>
-          </div>
+        <!-- Search Pages Input -->
+        <div class="relative w-full sm:w-72">
+          <svg
+            class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            type="text"
+            [(ngModel)]="pageSearch"
+            placeholder="Search pages..."
+            class="w-full rounded-full border border-zinc-200 bg-white pl-10 pr-8 py-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 shadow-2xs outline-none focus:border-red-600 transition-colors"
+          />
+          <button
+            *ngIf="pageSearch"
+            type="button"
+            (click)="pageSearch = ''"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 text-xs font-bold cursor-pointer"
+            aria-label="Clear search"
+          >
+            &times;
+          </button>
         </div>
       </div>
 
-      <!-- 3. STUDIO TOOLBAR: VIEW MODES & DEVICE VIEWPORTS -->
-      <div class="bg-white border border-zinc-200/90 rounded-2xl p-3 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <!-- View Mode Switcher -->
-        <div class="flex items-center gap-1 bg-zinc-100 p-1 rounded-xl">
+      <!-- 3-Column Pages Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <article
+          *ngFor="let page of filteredPages()"
+          class="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-xs hover:shadow-md hover:border-zinc-300/90 transition-all flex flex-col justify-between gap-6"
+        >
+          <!-- Top Row: Icon + Name/Route + Status Pill -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-11 h-11 rounded-full bg-red-50 text-[#DC2626] flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-base font-bold text-zinc-950 leading-snug truncate font-sans">
+                  {{ page.name }}
+                </h3>
+                <span class="text-xs text-zinc-400 font-normal block truncate mt-0.5">
+                  {{ page.route }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Status Pill -->
+            <span
+              *ngIf="getPageMeta(page.id).status === 'published'"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold uppercase tracking-wider shrink-0"
+            >
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Published</span>
+            </span>
+
+            <span
+              *ngIf="getPageMeta(page.id).status === 'draft'"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 text-[10px] font-bold uppercase tracking-wider shrink-0"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              <span>Draft</span>
+            </span>
+          </div>
+
+          <!-- Middle Row: Sections Count & Last Updated -->
+          <div class="space-y-0.5">
+            <p class="text-xs font-semibold text-zinc-800">
+              {{ page.sections.length }} sections
+            </p>
+            <p class="text-xs text-zinc-400">
+              Updated {{ getPageMeta(page.id).updatedAt }}
+            </p>
+          </div>
+
+          <!-- Bottom Row: Edit Page & Live Page Pills -->
+          <div class="flex items-center gap-2.5">
+            <button
+              type="button"
+              (click)="openPageEditor(page.id)"
+              class="px-5 py-2 rounded-full bg-[#DC2626] hover:bg-red-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
+            >
+              Edit Page
+            </button>
+
+            <button
+              type="button"
+              (click)="openLiveRoute(page.route)"
+              class="px-4 py-2 rounded-full border border-zinc-200 hover:border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <span>Live Page</span>
+              <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Empty Search State -->
+      <div
+        *ngIf="filteredPages().length === 0"
+        class="bg-white rounded-2xl border border-zinc-200 p-12 text-center space-y-3"
+      >
+        <p class="text-sm font-bold text-zinc-900">No pages match "{{ pageSearch }}"</p>
+        <p class="text-xs text-zinc-500">Try searching for Home, Properties, Short Stay, Projects, Services, About, or Contact.</p>
+        <button
+          type="button"
+          (click)="pageSearch = ''"
+          class="px-4 py-2 rounded-full bg-zinc-950 text-white text-xs font-semibold cursor-pointer"
+        >
+          Show All 7 Pages
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: 3-PANE PAGE EDITOR STUDIO (IMAGE 3 ARCHITECTURE)  -->
+    <!-- ========================================================= -->
+    <div *ngIf="screenMode() === 'editor'" class="flex flex-col min-h-dvh bg-zinc-100 animate-fadeIn">
+      <!-- TOP STUDIO HEADER BAR -->
+      <header class="bg-white border-b border-zinc-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 shadow-2xs">
+        <!-- Left: Back Arrow + Page Title + Status Pill + Live Route -->
+        <div class="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            (click)="viewMode.set('split')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
-            [ngClass]="viewMode() === 'split' ? 'bg-white text-zinc-950 shadow-xs' : 'text-zinc-600 hover:text-zinc-950'"
-            title="Side-by-side Editor and Exact Live Page"
+            (click)="closePageEditor()"
+            class="p-2 rounded-lg text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors cursor-pointer shrink-0"
+            title="Back to Pages"
+            aria-label="Back to Pages"
           >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
-            <span>Split Studio</span>
           </button>
 
-          <button
-            type="button"
-            (click)="viewMode.set('preview')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
-            [ngClass]="viewMode() === 'preview' ? 'bg-white text-zinc-950 shadow-xs' : 'text-zinc-600 hover:text-zinc-950'"
-            title="Full-width Exact Live Page Preview"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-            </svg>
-            <span>Exact Page Only</span>
-          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-zinc-950 truncate font-sans">{{ activePageTab.name }}</h2>
+              <span
+                *ngIf="getPageMeta(selectedPage()).status === 'published'"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold uppercase tracking-wider shrink-0"
+              >
+                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>Published</span>
+              </span>
+              <span
+                *ngIf="getPageMeta(selectedPage()).status === 'draft'"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold uppercase tracking-wider shrink-0"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span>Draft</span>
+              </span>
+            </div>
 
-          <button
-            type="button"
-            (click)="viewMode.set('editor')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
-            [ngClass]="viewMode() === 'editor' ? 'bg-white text-zinc-950 shadow-xs' : 'text-zinc-600 hover:text-zinc-950'"
-            title="Full-width Content Form Editor"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-            <span>Editor Only</span>
-          </button>
+            <button
+              type="button"
+              (click)="openLiveRoute(activePageTab.route)"
+              class="text-[11px] text-zinc-400 hover:text-zinc-700 inline-flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              <span>nigsonproperties.com{{ activePageTab.route }}</span>
+              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </button>
+          </div>
         </div>
 
-
-        <!-- Device Viewport Simulator Controls (Enabled when showing preview) -->
-        <div *ngIf="viewMode() !== 'editor'" class="flex items-center gap-1 bg-zinc-100 p-1 rounded-xl">
-          <button
-            type="button"
-            (click)="viewport.set('desktop')"
-            class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1"
-            [ngClass]="viewport() === 'desktop' ? 'bg-white text-zinc-900 shadow-xs font-bold' : 'text-zinc-600 hover:text-zinc-900'"
-            title="Desktop View (100% fluid)"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-            <span>Desktop</span>
-          </button>
-          <button
-            type="button"
-            (click)="viewport.set('laptop')"
-            class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1"
-            [ngClass]="viewport() === 'laptop' ? 'bg-white text-zinc-900 shadow-xs font-bold' : 'text-zinc-600 hover:text-zinc-900'"
-            title="Laptop View (1024px)"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
-            <span>Laptop</span>
-          </button>
-          <button
-            type="button"
-            (click)="viewport.set('tablet')"
-            class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1"
-            [ngClass]="viewport() === 'tablet' ? 'bg-white text-zinc-900 shadow-xs font-bold' : 'text-zinc-600 hover:text-zinc-900'"
-            title="Tablet View (768px)"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-            <span>Tablet</span>
-          </button>
-          <button
-            type="button"
-            (click)="viewport.set('mobile')"
-            class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1"
-            [ngClass]="viewport() === 'mobile' ? 'bg-white text-zinc-900 shadow-xs font-bold' : 'text-zinc-600 hover:text-zinc-900'"
-            title="Mobile View (375px)"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-            <span>Mobile</span>
-          </button>
-        </div>
-
-        <!-- Reload Preview Button -->
-        <div *ngIf="viewMode() !== 'editor'" class="flex items-center gap-2">
+        <!-- Right: Refresh, Edit/Preview Toggle, Reset, Save Draft, Publish -->
+        <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
             (click)="reloadPreview()"
-            class="p-2 hover:bg-zinc-100 rounded-xl text-zinc-600 hover:text-zinc-900 transition-colors cursor-pointer flex items-center gap-1.5 text-xs"
-            title="Reload live preview frame"
+            class="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
+            title="Reload live preview"
+            aria-label="Reload live preview"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            <span>Reload Preview</span>
           </button>
-        </div>
-      </div>
 
-      <!-- 4. MAIN STUDIO WORKSPACE (SPLIT OR FULL) -->
-      <div class="grid gap-6 items-start" [ngClass]="{
-        'lg:grid-cols-12': viewMode() === 'split',
-        'grid-cols-1': viewMode() !== 'split'
-      }">
-
-        <!-- LEFT COLUMN: CONTENT EDITOR CONTROLS -->
-        <div
-          *ngIf="viewMode() !== 'preview'"
-          class="space-y-6"
-          [ngClass]="getContentColClass()"
-        >
-          <!-- Section Navigation within Active Page (Single Unified Tab) -->
-          <div class="bg-white/95 backdrop-blur-md border border-zinc-200/90 rounded-2xl p-3 shadow-sm flex items-center justify-between sticky top-0 z-30">
-            <div class="flex items-center gap-2">
-              <span
-                class="py-2 px-4 rounded-xl text-xs font-bold bg-[#CC0D23] text-white shadow-xs flex items-center gap-2"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                </svg>
-                <span>Hero, Copy & Page Sections</span>
-              </span>
-              <span class="text-xs text-zinc-500 font-medium hidden sm:inline">
-                Editing {{ activePageTab.name }}
-              </span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                (click)="scrollToSection('hero')"
-                class="px-2.5 py-1 text-[11px] font-semibold text-zinc-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer border border-zinc-200 shadow-2xs"
-                title="Scroll to Hero Header"
-              >
-                Hero ↑
-              </button>
-              <button
-                *ngIf="selectedPage() === 'home'"
-                type="button"
-                (click)="scrollToSection('standard')"
-                class="px-2.5 py-1 text-[11px] font-semibold text-zinc-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer border border-zinc-200 shadow-2xs"
-                title="Scroll to Page Sections"
-              >
-                Sections ↓
-              </button>
-            </div>
+          <!-- Segmented Edit / Preview Toggle -->
+          <div class="flex items-center bg-zinc-100 p-1 rounded-xl border border-zinc-200/70">
+            <button
+              type="button"
+              (click)="studioView.set('edit')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+              [ngClass]="studioView() === 'edit' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              (click)="studioView.set('preview')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+              [ngClass]="studioView() === 'preview' ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <span>Preview</span>
+            </button>
           </div>
 
-          <!-- ========================================================= -->
-          <!-- HERO & BANNER EDITOR (COMMON TO ALL PAGES)                -->
-          <!-- ========================================================= -->
-          <div id="editor-hero" class="bg-white border border-zinc-200/90 rounded-2xl p-6 shadow-sm space-y-5">
-            <div class="border-b border-zinc-100 pb-3">
-              <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Section 1</span>
-              <h3 class="font-serif text-xl font-bold text-zinc-950">Hero Header & Background Media</h3>
-              <p class="text-xs text-zinc-500 mt-0.5">Customize the prominent entry section of the {{ activePageTab.name }}.</p>
-            </div>
+          <button
+            type="button"
+            (click)="resetCurrentPage()"
+            class="px-3 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-red-50 hover:border-red-200 text-zinc-600 hover:text-red-700 text-xs font-semibold transition-colors cursor-pointer"
+            title="Restore default copy and visibility for this page"
+          >
+            Reset
+          </button>
 
-            <!-- Eyebrow / Kicker -->
+          <button
+            type="button"
+            (click)="saveDraft()"
+            class="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span>Save Draft</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="publishCurrentPage()"
+            class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+            </svg>
+            <span>Publish</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN 3-PANE STUDIO WORKSPACE -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100dvh-65px)]">
+
+        <!-- PANE 1: LEFT PAGE SECTIONS LIST -->
+        <aside
+          *ngIf="studioView() === 'edit'"
+          class="order-1 lg:order-none lg:col-span-2 bg-white border-b lg:border-b-0 lg:border-r border-zinc-200 flex flex-col lg:max-h-[calc(100dvh-65px)] lg:overflow-y-auto"
+        >
+          <div class="px-4 py-3 border-b border-zinc-100 flex items-center justify-between">
+            <span class="text-xs font-bold text-zinc-900">Page Sections</span>
+            <span class="text-[10px] font-semibold text-zinc-400">{{ activePageTab.sections.length }}</span>
+          </div>
+
+          <nav class="p-2 sm:p-2.5 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible">
+            <div
+              *ngFor="let sec of activePageTab.sections"
+              (click)="selectSection(sec)"
+              class="shrink-0 lg:w-full flex items-center justify-between gap-2 px-3 py-2 lg:py-2.5 rounded-xl text-xs transition-all cursor-pointer select-none"
+              [ngClass]="selectedSection() === sec.id
+                ? 'bg-blue-50/90 text-blue-700 font-semibold'
+                : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 font-medium'"
+            >
+              <span
+                class="truncate"
+                [ngClass]="!isSectionVisible(sec.id) ? 'opacity-45 line-through' : ''"
+              >
+                {{ sec.label }}
+              </span>
+
+              <button
+                type="button"
+                (click)="toggleSectionVisibility(sec.id, $event)"
+                class="p-1 rounded-md hover:bg-white/70 transition-colors cursor-pointer shrink-0"
+                [title]="isSectionVisible(sec.id) ? 'Hide section on page' : 'Show section on page'"
+                [attr.aria-label]="isSectionVisible(sec.id) ? 'Hide ' + sec.label : 'Show ' + sec.label"
+              >
+                <!-- Open Eye Icon -->
+                <svg
+                  *ngIf="isSectionVisible(sec.id)"
+                  class="w-3.5 h-3.5"
+                  [ngClass]="selectedSection() === sec.id ? 'text-blue-600' : 'text-zinc-400'"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <!-- Slashed Eye Icon -->
+                <svg
+                  *ngIf="!isSectionVisible(sec.id)"
+                  class="w-3.5 h-3.5 text-zinc-300"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                </svg>
+              </button>
+            </div>
+          </nav>
+        </aside>
+
+        <!-- PANE 2: CENTER LIVE PAGE PREVIEW -->
+        <section
+          class="order-3 lg:order-none bg-zinc-100/90 p-3 sm:p-4 flex flex-col items-center lg:max-h-[calc(100dvh-65px)] min-w-0"
+          [ngClass]="studioView() === 'edit' ? 'lg:col-span-6' : 'lg:col-span-12'"
+        >
+          <!-- Viewport Switcher shown in Full Preview Mode -->
+          <div *ngIf="studioView() === 'preview'" class="mb-3 flex flex-wrap justify-center items-center gap-1 bg-white p-1 rounded-xl border border-zinc-200 shadow-2xs max-w-full">
+            <button
+              *ngFor="let vp of viewportOptions"
+              type="button"
+              (click)="viewport.set(vp.id)"
+              class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              [ngClass]="viewport() === vp.id ? 'bg-zinc-950 text-white' : 'text-zinc-600 hover:text-zinc-950'"
+            >
+              {{ vp.label }}
+            </button>
+          </div>
+
+          <div
+            class="w-full flex-1 bg-white rounded-xl border border-zinc-200/90 shadow-sm overflow-x-auto flex flex-col transition-all duration-300"
+            [ngClass]="studioView() === 'preview' ? getViewportClass() : 'w-full'"
+          >
+            <iframe
+              #previewIframe
+              [src]="currentSafeUrl()"
+              class="w-full flex-1 border-none min-h-[380px] sm:min-h-[520px] lg:min-h-[640px]"
+              title="Live Website Page Preview"
+            ></iframe>
+          </div>
+        </section>
+
+        <!-- PANE 3: RIGHT SELECTED SECTION INSPECTOR -->
+        <aside
+          *ngIf="studioView() === 'edit'"
+          class="order-2 lg:order-none lg:col-span-4 bg-white border-t lg:border-t-0 lg:border-l border-zinc-200 flex flex-col lg:max-h-[calc(100dvh-65px)] lg:overflow-y-auto"
+        >
+          <!-- Sticky Inspector Header -->
+          <div class="px-5 py-3.5 border-b border-zinc-100 sticky top-0 bg-white/95 backdrop-blur-xs z-10 flex items-center justify-between gap-2">
             <div>
-              <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                Eyebrow / Kicker Tag
-              </label>
-              <input
-                type="text"
-                [(ngModel)]="activeHero.kicker"
-                (ngModelChange)="onModelChange()"
-                placeholder="e.g. Luxury Real Estate · Lagos & Abuja"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-red-600 outline-none font-medium"
-              />
+              <h3 class="text-sm font-bold text-zinc-950">Edit {{ activeSectionDef.label }}</h3>
+              <span class="text-[11px] text-zinc-400">{{ activePageTab.name }} · {{ activePageTab.route }}</span>
             </div>
+            <span
+              *ngIf="!isSectionVisible(selectedSection())"
+              class="px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-500 text-[10px] font-bold uppercase tracking-wider"
+            >
+              Hidden
+            </span>
+          </div>
 
-            <!-- Page Title Controls (Tailored for Home vs Subpages) -->
-            <div *ngIf="selectedPage() === 'home'" class="space-y-3">
+          <!-- Inspector Form Controls -->
+          <div class="p-5 space-y-5 text-xs">
+
+            <!-- =================================================== -->
+            <!-- SECTION: HERO HEADER (ALL 7 PAGES)                  -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedSection() === 'hero'">
               <div>
-                <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                  Title Line 1
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
+                  Eyebrow / Kicker Tag
                 </label>
                 <input
                   type="text"
-                  [(ngModel)]="draft.home.hero.titleLine1"
+                  [(ngModel)]="activeHero.kicker"
                   (ngModelChange)="onModelChange()"
-                  placeholder="Redefining"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-red-600 outline-none font-medium"
+                  placeholder="e.g. Luxury Real Estate · Lagos & Abuja"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs text-zinc-900 focus:border-blue-500 outline-none"
                 />
               </div>
 
-              <div>
-                <label class="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
-                  Highlighted Word / Phrase (Italic & Red)
-                </label>
-                <input
-                  type="text"
-                  [(ngModel)]="draft.home.hero.titleHighlight"
-                  (ngModelChange)="onModelChange()"
-                  placeholder="Architectural Luxury"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs focus:bg-white focus:border-red-600 outline-none font-medium"
-                />
-              </div>
+              <!-- Home-Specific 3-Part Hero Headline -->
+              <ng-container *ngIf="selectedPage() === 'home'">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
+                    Title Line 1
+                  </label>
+                  <input
+                    type="text"
+                    [(ngModel)]="draft.home.hero.titleLine1"
+                    (ngModelChange)="onModelChange()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs text-zinc-900 focus:border-blue-500 outline-none"
+                  />
+                </div>
 
-              <div>
-                <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                  Title Line 2
-                </label>
-                <input
-                  type="text"
-                  [(ngModel)]="draft.home.hero.titleLine2"
-                  (ngModelChange)="onModelChange()"
-                  placeholder="Across Lagos & Abuja"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-red-600 outline-none font-medium"
-                />
-              </div>
-            </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-red-600 uppercase tracking-wider mb-1.5">
+                    Highlighted Phrase
+                  </label>
+                  <input
+                    type="text"
+                    [(ngModel)]="draft.home.hero.titleHighlight"
+                    (ngModelChange)="onModelChange()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs text-zinc-900 focus:border-red-500 outline-none font-medium"
+                  />
+                </div>
 
-            <!-- Subpage Title Controls (for Properties, Short Stay, Projects, Services, About, Contact) -->
-            <div *ngIf="selectedPage() !== 'home'" class="grid sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                  Main Title
-                </label>
-                <input
-                  type="text"
-                  [(ngModel)]="activeHero.title"
-                  (ngModelChange)="onModelChange()"
-                  placeholder="Page title"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-red-600 outline-none font-medium"
-                />
-              </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
+                    Title Line 2
+                  </label>
+                  <input
+                    type="text"
+                    [(ngModel)]="draft.home.hero.titleLine2"
+                    (ngModelChange)="onModelChange()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs text-zinc-900 focus:border-blue-500 outline-none"
+                  />
+                </div>
+              </ng-container>
 
-              <div>
-                <label class="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
-                  Highlight Word (Red & Italic)
-                </label>
-                <input
-                  type="text"
-                  [(ngModel)]="activeHero.highlight"
-                  (ngModelChange)="onModelChange()"
-                  placeholder="Highlighted word"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs focus:bg-white focus:border-red-600 outline-none font-medium"
-                />
-              </div>
-            </div>
-
-            <!-- Subtitle / Lead Paragraph -->
-            <div>
-              <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                Subtitle / Descriptive Copy
-              </label>
-              <textarea
-                rows="3"
-                [(ngModel)]="activeHero.subtitle"
-                (ngModelChange)="onModelChange()"
-                placeholder="Enter compelling introductory copy..."
-                class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-red-600 outline-none font-light leading-relaxed"
-              ></textarea>
-            </div>
-
-            <!-- Hero Background Image Section -->
-            <div class="p-4 bg-zinc-50 border border-zinc-200/90 rounded-2xl space-y-3">
-              <label class="block text-xs font-bold text-zinc-900 uppercase tracking-wider">
-                Hero Background Image
-              </label>
-
-              <!-- Image Thumbnail Preview -->
-              <div class="relative aspect-video rounded-xl overflow-hidden border border-zinc-300 bg-zinc-900 shadow-inner group">
-                <img
-                  [src]="activeHero.bgImage || '/assets/hero.jpg'"
-                  alt="Hero Preview"
-                  class="w-full h-full object-cover filter brightness-[0.85] group-hover:scale-105 transition-transform duration-500"
-                />
-                <div class="absolute bottom-2 left-2 right-2 bg-black/70 backdrop-blur-md px-3 py-1.5 rounded-lg text-white text-[11px] font-mono truncate flex items-center justify-between">
-                  <span class="truncate">{{ activeHero.bgImage }}</span>
-                  <span class="text-emerald-400 font-bold text-[9px] uppercase tracking-wider shrink-0 ml-2">Active Hero</span>
+              <!-- Subpage Hero Title & Highlight -->
+              <div *ngIf="selectedPage() !== 'home'" class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
+                    Main Title
+                  </label>
+                  <input
+                    type="text"
+                    [(ngModel)]="activeHero.title"
+                    (ngModelChange)="onModelChange()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs text-zinc-900 focus:border-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-red-600 uppercase tracking-wider mb-1.5">
+                    Highlight Word
+                  </label>
+                  <input
+                    type="text"
+                    [(ngModel)]="activeHero.highlight"
+                    (ngModelChange)="onModelChange()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs text-zinc-900 focus:border-red-500 outline-none"
+                  />
                 </div>
               </div>
 
-              <!-- Quick Presets Carousel/Selector -->
               <div>
-                <span class="text-[0.65rem] font-bold uppercase tracking-wider text-zinc-500 block mb-1.5">
-                  Quick Select from Luxury Presets:
-                </span>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
+                  Subtitle / Description
+                </label>
+                <textarea
+                  rows="3"
+                  [(ngModel)]="activeHero.subtitle"
+                  (ngModelChange)="onModelChange()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs text-zinc-900 focus:border-blue-500 outline-none leading-relaxed"
+                ></textarea>
+              </div>
+
+              <!-- Hero Background Media -->
+              <div class="p-4 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-3">
+                <label class="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider">
+                  Hero Background Image
+                </label>
+                <div class="relative aspect-video rounded-lg overflow-hidden border border-zinc-200 bg-zinc-900">
+                  <img [src]="activeHero.bgImage || '/assets/hero.jpg'" alt="Hero Preview" class="w-full h-full object-cover" />
+                </div>
+
                 <div class="grid grid-cols-3 gap-1.5">
                   <button
                     *ngFor="let p of quickHeroPresets"
@@ -419,24 +526,18 @@ export interface CmsPageTab {
                     class="p-1.5 rounded-lg border text-left transition-all cursor-pointer truncate flex items-center gap-1.5"
                     [ngClass]="activeHero.bgImage === p.url ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white hover:bg-zinc-100 text-zinc-700 border-zinc-200'"
                   >
-                    <img [src]="p.url" class="w-5 h-5 rounded object-cover shrink-0" alt="" />
-                    <span class="text-[10px] truncate block">{{ p.label }}</span>
+                    <img [src]="p.url" class="w-4 h-4 rounded object-cover shrink-0" alt="" />
+                    <span class="text-[10px] truncate">{{ p.label }}</span>
                   </button>
                 </div>
-              </div>
 
-              <!-- Custom URL input -->
-              <div>
-                <label class="block text-[11px] font-semibold text-zinc-600 mb-1">
-                  Or Paste Custom Image URL:
-                </label>
                 <div class="flex items-center gap-2">
                   <input
                     type="text"
                     [(ngModel)]="activeHero.bgImage"
                     (ngModelChange)="onModelChange()"
-                    placeholder="/assets/villa.jpg or https://images.unsplash.com/..."
-                    class="flex-1 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-red-600 font-mono"
+                    placeholder="/assets/villa.jpg or https://..."
+                    class="flex-1 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none focus:border-blue-500"
                   />
                   <label class="px-3 py-2 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 text-xs font-semibold rounded-xl cursor-pointer shrink-0 transition-colors">
                     Upload
@@ -444,1636 +545,727 @@ export interface CmsPageTab {
                   </label>
                 </div>
               </div>
-            </div>
 
-            <!-- Home Hero CTA Buttons (Only on Home Page) -->
-            <div *ngIf="selectedPage() === 'home'" class="grid sm:grid-cols-2 gap-3 pt-2">
-              <div>
-                <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                  Primary Button Text
-                </label>
-                <input
-                  type="text"
-                  [(ngModel)]="draft.home.hero.cta1Text"
-                  (ngModelChange)="onModelChange()"
-                  placeholder="Explore Developments"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-red-600 outline-none font-medium"
-                />
-              </div>
+              <!-- Home CTA Buttons -->
+              <ng-container *ngIf="selectedPage() === 'home'">
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
+                      Primary CTA Label
+                    </label>
+                    <input
+                      type="text"
+                      [(ngModel)]="draft.home.hero.cta1Text"
+                      (ngModelChange)="onModelChange()"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
+                      Primary CTA Link
+                    </label>
+                    <input
+                      type="text"
+                      [(ngModel)]="draft.home.hero.cta1Link"
+                      (ngModelChange)="onModelChange()"
+                      placeholder="/properties"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">
+                    Secondary CTA Label
+                  </label>
+                  <input
+                    type="text"
+                    [(ngModel)]="draft.home.hero.cta2Text"
+                    (ngModelChange)="onModelChange()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500"
+                  />
+                </div>
+              </ng-container>
 
-              <div>
-                <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                  Secondary Button Text
-                </label>
-                <input
-                  type="text"
-                  [(ngModel)]="draft.home.hero.cta2Text"
-                  (ngModelChange)="onModelChange()"
-                  placeholder="Schedule Private Tour"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-red-600 outline-none font-medium"
-                />
-              </div>
-            </div>
-
-            <!-- Subpage Badges (Properties, Projects, Short Stay, Services, About) -->
-            <div *ngIf="activeHero.badges" class="space-y-2 pt-2">
-              <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider">
-                Hero Assurance Badges
-              </label>
-              <div *ngFor="let badge of activeHero.badges; let idx = index; trackBy: trackByIndex" class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full bg-red-100 text-red-600 font-bold text-[10px] flex items-center justify-center shrink-0">
-                  {{ idx + 1 }}
-                </span>
-                <input
-                  type="text"
-                  [(ngModel)]="activeHero.badges[idx]"
-                  (ngModelChange)="onModelChange()"
-                  class="flex-1 px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white focus:border-red-600 outline-none font-medium"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- ========================================================= -->
-          <!-- PAGE SPECIFIC COPY & SECTIONS                             -->
-          <!-- ========================================================= -->
-          <div *ngIf="selectedPage() !== 'properties' && selectedPage() !== 'shortStay' && selectedPage() !== 'projects'" class="bg-white border border-zinc-200/90 rounded-2xl p-6 shadow-sm space-y-6">
-
-            <!-- ================= HOME PAGE COPY ================= -->
-            <div *ngIf="selectedPage() === 'home'" class="space-y-8">
-
-              <!-- Quick Jump Anchor Bar (Sticky) -->
-              <div class="bg-zinc-50/95 backdrop-blur-md border border-zinc-200/90 rounded-2xl p-3.5 space-y-2 sticky top-[72px] z-20 shadow-xs">
+              <!-- Subpage Badges -->
+              <div *ngIf="activeHero.badges" class="space-y-2 pt-1">
                 <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                    Jump to Section Editor & Live Preview:
+                  <label class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                    Assurance Badges ({{ activeHero.badges.length }})
+                  </label>
+                  <button
+                    type="button"
+                    (click)="addHeroBadge()"
+                    class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    + Add Badge
+                  </button>
+                </div>
+                <div *ngFor="let badge of activeHero.badges; let idx = index; trackBy: trackByIndex" class="flex items-center gap-2">
+                  <input
+                    type="text"
+                    [(ngModel)]="activeHero.badges[idx]"
+                    (ngModelChange)="onModelChange()"
+                    class="flex-1 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500"
+                  />
+                  <button
+                    *ngIf="activeHero.badges.length > 1"
+                    type="button"
+                    (click)="removeHeroBadge(idx)"
+                    class="p-2 text-zinc-400 hover:text-red-600 cursor-pointer"
+                    title="Remove badge"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- HOME: THE NIGSON STANDARD                           -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'home' && selectedSection() === 'standard'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Kicker</label>
+                <input type="text" [(ngModel)]="draft.home.standard.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Featured Quote Lead</label>
+                <input type="text" [(ngModel)]="draft.home.standard.quote" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-red-600 uppercase tracking-wider mb-1.5">Quote Highlight Text</label>
+                <input type="text" [(ngModel)]="draft.home.standard.quoteHighlight" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs outline-none focus:border-red-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Quote Suffix</label>
+                <input type="text" [(ngModel)]="draft.home.standard.quoteSuffix" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Paragraph 1</label>
+                <textarea rows="3" [(ngModel)]="draft.home.standard.p1" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Paragraph 2</label>
+                <textarea rows="3" [(ngModel)]="draft.home.standard.p2" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Consultation Link Text</label>
+                <input type="text" [(ngModel)]="draft.home.standard.consultationText" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- HOME: PROPERTIES SHOWCASE                           -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'home' && selectedSection() === 'propertiesSection'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Kicker</label>
+                <input type="text" [(ngModel)]="draft.home.propertiesSection.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Title</label>
+                <input type="text" [(ngModel)]="draft.home.propertiesSection.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Subtitle</label>
+                <textarea rows="3" [(ngModel)]="draft.home.propertiesSection.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">"View All" Button Label</label>
+                <input type="text" [(ngModel)]="draft.home.propertiesSection.viewAllText" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- HOME: PROJECTS MATRIX                               -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'home' && selectedSection() === 'projectsSection'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Kicker</label>
+                <input type="text" [(ngModel)]="draft.home.projectsSection.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Title Prefix</label>
+                  <input type="text" [(ngModel)]="draft.home.projectsSection.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-red-600 uppercase tracking-wider mb-1.5">Highlight Phrase</label>
+                  <input type="text" [(ngModel)]="draft.home.projectsSection.highlight" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs outline-none focus:border-red-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Subtitle</label>
+                <textarea rows="3" [(ngModel)]="draft.home.projectsSection.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">"View All" Button Label</label>
+                <input type="text" [(ngModel)]="draft.home.projectsSection.viewAllText" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- HOME: SHORT-STAY SUITES                             -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'home' && selectedSection() === 'shortStaySection'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Kicker</label>
+                <input type="text" [(ngModel)]="draft.home.shortStaySection.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Title Prefix</label>
+                  <input type="text" [(ngModel)]="draft.home.shortStaySection.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-red-600 uppercase tracking-wider mb-1.5">Highlight Phrase</label>
+                  <input type="text" [(ngModel)]="draft.home.shortStaySection.highlight" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs outline-none focus:border-red-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Subtitle</label>
+                <textarea rows="3" [(ngModel)]="draft.home.shortStaySection.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">"View All" Button Label</label>
+                <input type="text" [(ngModel)]="draft.home.shortStaySection.viewAllText" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- HOME: CORE CAPABILITIES                             -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'home' && selectedSection() === 'servicesSection'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Kicker</label>
+                <input type="text" [(ngModel)]="draft.home.servicesSection.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Title Prefix</label>
+                  <input type="text" [(ngModel)]="draft.home.servicesSection.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-red-600 uppercase tracking-wider mb-1.5">Highlight Phrase</label>
+                  <input type="text" [(ngModel)]="draft.home.servicesSection.highlight" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs outline-none focus:border-red-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Subtitle</label>
+                <textarea rows="2" [(ngModel)]="draft.home.servicesSection.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+
+              <div class="pt-2 space-y-3">
+                <span class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                  Capability Cards ({{ draft.home.servicesSection.items.length }})
+                </span>
+
+                <div
+                  *ngFor="let s of draft.home.servicesSection.items; let idx = index"
+                  class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/60 space-y-2.5"
+                >
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-zinc-900">{{ s.num }} · {{ s.title }}</span>
+                    <span class="text-[10px] font-semibold text-zinc-500 bg-white px-2 py-0.5 rounded border border-zinc-200">{{ s.tag }}</span>
+                  </div>
+                  <div class="grid sm:grid-cols-2 gap-2">
+                    <input type="text" [(ngModel)]="s.title" (ngModelChange)="onModelChange()" placeholder="Title" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-semibold outline-none" />
+                    <input type="text" [(ngModel)]="s.tag" (ngModelChange)="onModelChange()" placeholder="Tag" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+                  </div>
+                  <textarea rows="2" [(ngModel)]="s.desc" (ngModelChange)="onModelChange()" placeholder="Description" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none leading-relaxed"></textarea>
+                  <div class="flex items-center gap-2">
+                    <img [src]="s.image" [alt]="s.title" class="w-10 h-8 rounded object-cover border border-zinc-200 shrink-0" />
+                    <input type="text" [(ngModel)]="s.image" (ngModelChange)="onModelChange()" class="flex-1 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono outline-none" />
+                    <input type="file" accept="image/*" class="hidden" #cardFileInput (change)="onUploadHomeServiceImage($event, idx)" />
+                    <button type="button" (click)="cardFileInput.click()" class="px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-100 text-[11px] font-semibold cursor-pointer">
+                      Upload
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- HOME: WHY CHOOSE NIGSON                             -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'home' && selectedSection() === 'whyChooseSection'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Kicker</label>
+                <input type="text" [(ngModel)]="draft.home.whyChooseSection.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Title Prefix</label>
+                  <input type="text" [(ngModel)]="draft.home.whyChooseSection.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-red-600 uppercase tracking-wider mb-1.5">Highlight Phrase</label>
+                  <input type="text" [(ngModel)]="draft.home.whyChooseSection.highlight" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs outline-none focus:border-red-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Subtitle</label>
+                <textarea rows="2" [(ngModel)]="draft.home.whyChooseSection.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+
+              <div class="pt-2 space-y-2.5">
+                <span class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                  Institutional Pillars ({{ draft.home.whyChooseSection.items.length }})
+                </span>
+                <div
+                  *ngFor="let item of draft.home.whyChooseSection.items; let idx = index"
+                  class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/60 space-y-2"
+                >
+                  <span class="text-[11px] font-bold text-zinc-500">Item #{{ idx + 1 }}</span>
+                  <input type="text" [(ngModel)]="item.title" (ngModelChange)="onModelChange()" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-semibold outline-none" />
+                  <textarea rows="2" [(ngModel)]="item.desc" (ngModelChange)="onModelChange()" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none leading-relaxed"></textarea>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- HOME: CLIENT TESTIMONIALS                           -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'home' && selectedSection() === 'testimonialsSection'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Kicker</label>
+                <input type="text" [(ngModel)]="draft.home.testimonialsSection.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Title</label>
+                <input type="text" [(ngModel)]="draft.home.testimonialsSection.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Subtitle</label>
+                <textarea rows="2" [(ngModel)]="draft.home.testimonialsSection.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+
+              <div class="pt-2 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                    Client Reviews ({{ draft.home.testimonialsSection.items.length }})
                   </span>
-                  <span class="text-[10px] font-bold text-red-600">7 Core Sections</span>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
                   <button
                     type="button"
-                    (click)="scrollToSection('hero')"
-                    class="px-2.5 py-1 bg-white hover:bg-red-50 hover:text-red-700 text-zinc-700 font-semibold rounded-lg border border-zinc-200 text-[11px] transition-all cursor-pointer shadow-xs"
+                    (click)="addHomeTestimonial()"
+                    class="px-3 py-1 rounded-lg bg-zinc-950 hover:bg-red-600 text-white text-[11px] font-bold cursor-pointer transition-colors"
                   >
-                    0. Hero & Banner
-                  </button>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('standard')"
-                    class="px-2.5 py-1 bg-white hover:bg-red-50 hover:text-red-700 text-zinc-700 font-semibold rounded-lg border border-zinc-200 text-[11px] transition-all cursor-pointer shadow-xs"
-                  >
-                    1. The Nigson Standard
-                  </button>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('properties')"
-                    class="px-2.5 py-1 bg-white hover:bg-red-50 hover:text-red-700 text-zinc-700 font-semibold rounded-lg border border-zinc-200 text-[11px] transition-all cursor-pointer shadow-xs"
-                  >
-                    2. Properties Showcase
-                  </button>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('projects')"
-                    class="px-2.5 py-1 bg-white hover:bg-red-50 hover:text-red-700 text-zinc-700 font-semibold rounded-lg border border-zinc-200 text-[11px] transition-all cursor-pointer shadow-xs"
-                  >
-                    3. Projects Matrix
-                  </button>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('shortstay')"
-                    class="px-2.5 py-1 bg-white hover:bg-red-50 hover:text-red-700 text-zinc-700 font-semibold rounded-lg border border-zinc-200 text-[11px] transition-all cursor-pointer shadow-xs"
-                  >
-                    4. Short Stay Suites
-                  </button>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('services')"
-                    class="px-2.5 py-1 bg-white hover:bg-red-50 hover:text-red-700 text-zinc-700 font-semibold rounded-lg border border-zinc-200 text-[11px] transition-all cursor-pointer shadow-xs"
-                  >
-                    5. Explore 7 Core Capabilities
-                  </button>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('why-choose')"
-                    class="px-2.5 py-1 bg-white hover:bg-red-50 hover:text-red-700 text-zinc-700 font-semibold rounded-lg border border-zinc-200 text-[11px] transition-all cursor-pointer shadow-xs"
-                  >
-                    6. Why Choose Nigson
-                  </button>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('testimonials')"
-                    class="px-2.5 py-1 bg-white hover:bg-red-50 hover:text-red-700 text-zinc-700 font-semibold rounded-lg border border-zinc-200 text-[11px] transition-all cursor-pointer shadow-xs"
-                  >
-                    7. Testimonials & Reviews
-                  </button>
-                </div>
-              </div>
-
-              <!-- SECTION 1: THE NIGSON STANDARD -->
-              <div id="editor-standard" class="space-y-4 pt-2 scroll-mt-36">
-                <div class="border-b border-zinc-100 pb-3 flex items-center justify-between">
-                  <div>
-                    <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Home Section 1</span>
-                    <h3 class="font-serif text-lg font-bold text-zinc-950">The Nigson Standard</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('standard')"
-                    class="px-2.5 py-1 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
-                  >
-                    Focus Preview ↗
+                    + Add Review
                   </button>
                 </div>
 
-                <div class="space-y-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Standard Section Kicker
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.standard.kicker"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Featured Quote Lead
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.standard.quote"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-serif italic"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
-                      Quote Highlight Text (Red)
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.standard.quoteHighlight"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs focus:bg-white outline-none font-serif font-bold text-red-600"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Quote Suffix
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.standard.quoteSuffix"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-serif italic"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Standard Paragraph 1
-                    </label>
-                    <textarea
-                      rows="3"
-                      [(ngModel)]="draft.home.standard.p1"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                    ></textarea>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Standard Paragraph 2
-                    </label>
-                    <textarea
-                      rows="3"
-                      [(ngModel)]="draft.home.standard.p2"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                    ></textarea>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Consultation Link Text
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.standard.consultationText"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-bold uppercase tracking-wider text-red-600"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <!-- SECTION 2: PROPERTIES SHOWCASE SECTION -->
-              <div id="editor-properties" class="border-t border-zinc-200/80 pt-6 space-y-4 scroll-mt-36">
-                <div class="border-b border-zinc-100 pb-3 flex items-center justify-between">
-                  <div>
-                    <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Home Section 2</span>
-                    <h3 class="font-serif text-lg font-bold text-zinc-950">Properties Showcase Section</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('properties')"
-                    class="px-2.5 py-1 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
-                  >
-                    Focus Preview ↗
-                  </button>
-                </div>
-
-                <div class="space-y-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Eyebrow / Kicker
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.propertiesSection.kicker"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Exclusive Inventory"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Main Title
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.propertiesSection.title"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Featured Residences & Estates"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-serif text-sm font-bold"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Subtitle / Descriptive Copy
-                    </label>
-                    <textarea
-                      rows="2"
-                      [(ngModel)]="draft.home.propertiesSection.subtitle"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Curated luxury residences across Ikoyi, Banana Island..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                    ></textarea>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      "View All" Button Label
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.propertiesSection.viewAllText"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="View All Properties"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-semibold"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <!-- SECTION 3: MASTER DEVELOPMENTS & PROJECTS -->
-              <div id="editor-projects" class="border-t border-zinc-200/80 pt-6 space-y-4 scroll-mt-36">
-                <div class="border-b border-zinc-100 pb-3 flex items-center justify-between">
-                  <div>
-                    <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Home Section 3</span>
-                    <h3 class="font-serif text-lg font-bold text-zinc-950">Developments & Project Portfolio Matrix</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('projects')"
-                    class="px-2.5 py-1 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
-                  >
-                    Focus Preview ↗
-                  </button>
-                </div>
-
-                <div class="space-y-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Eyebrow / Kicker
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.projectsSection.kicker"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Track Record & Pipeline"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                    />
-                  </div>
-
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    <div>
-                      <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                        Title Prefix
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.home.projectsSection.title"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Project"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-serif font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
-                        Highlight Phrase (Red & Italic)
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.home.projectsSection.highlight"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Portfolio Matrix"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs focus:bg-white outline-none font-serif font-bold text-red-600 italic"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Subtitle / Descriptive Copy
-                    </label>
-                    <textarea
-                      rows="2"
-                      [(ngModel)]="draft.home.projectsSection.subtitle"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Showcasing 100% completed & sold-out architectural landmarks..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                    ></textarea>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      "View All" Button Label
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.projectsSection.viewAllText"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="View All Developments & Projects"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-semibold"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <!-- SECTION 4: LUXURY SHORT STAY SECTION -->
-              <div id="editor-shortstay" class="border-t border-zinc-200/80 pt-6 space-y-4 scroll-mt-36">
-                <div class="border-b border-zinc-100 pb-3 flex items-center justify-between">
-                  <div>
-                    <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Home Section 4</span>
-                    <h3 class="font-serif text-lg font-bold text-zinc-950">Luxury Short Stay Suites Section</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('shortstay')"
-                    class="px-2.5 py-1 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
-                  >
-                    Focus Preview ↗
-                  </button>
-                </div>
-
-                <div class="space-y-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Eyebrow / Kicker
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.shortStaySection.kicker"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Hospitality & Executive Living"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                    />
-                  </div>
-
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    <div>
-                      <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                        Title Prefix
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.home.shortStaySection.title"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Luxury Short Stay"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-serif font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
-                        Highlight Phrase (Red & Italic)
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.home.shortStaySection.highlight"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Apartments & Suites"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs focus:bg-white outline-none font-serif font-bold text-red-600 italic"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Subtitle / Descriptive Copy
-                    </label>
-                    <textarea
-                      rows="2"
-                      [(ngModel)]="draft.home.shortStaySection.subtitle"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Experience 5-star hotel luxury with the privacy of a private residence..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                    ></textarea>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      "View All" Button Label
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.shortStaySection.viewAllText"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="View All Short-Stay Suites"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-semibold"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <!-- SECTION 5: EXPLORE 7 CORE CAPABILITIES / SERVICES -->
-              <div id="editor-services" class="border-t border-zinc-200/80 pt-6 space-y-4 scroll-mt-36">
-                <div class="border-b border-zinc-100 pb-3 flex items-center justify-between">
-                  <div>
-                    <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Home Section 5</span>
-                    <h3 class="font-serif text-lg font-bold text-zinc-950">Explore 7 Core Capabilities</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('services')"
-                    class="px-2.5 py-1 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
-                  >
-                    Focus Preview ↗
-                  </button>
-                </div>
-
-                <div class="space-y-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Eyebrow / Kicker
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.servicesSection.kicker"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Integrated Expertise"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                    />
-                  </div>
-
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    <div>
-                      <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                        Title Prefix
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.home.servicesSection.title"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Explore 7 Core"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-serif font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
-                        Highlight Phrase (Red & Italic)
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.home.servicesSection.highlight"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Capabilities"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs focus:bg-white outline-none font-serif font-bold text-red-600 italic"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Subtitle / Descriptive Copy
-                    </label>
-                    <textarea
-                      rows="2"
-                      [(ngModel)]="draft.home.servicesSection.subtitle"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Click on each capability tab to explore how Nigson safeguards investments..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                    ></textarea>
-                  </div>
-
-                  <!-- 7 Service Items List -->
-                  <div class="pt-3 space-y-3">
-                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-900 block">
-                      Edit 7 Core Capability Cards & Images
-                    </span>
-                    <div class="space-y-3">
-                      <div
-                        *ngFor="let s of draft.home.servicesSection.items; let idx = index"
-                        class="p-4 bg-zinc-50 rounded-2xl border border-zinc-200 space-y-3"
-                      >
-                        <div class="flex items-center justify-between border-b border-zinc-200/70 pb-2">
-                          <div class="flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-full bg-red-600 text-white font-bold text-[11px] flex items-center justify-center">
-                              {{ s.num }}
-                            </span>
-                            <span class="text-xs font-serif font-bold text-zinc-950">{{ s.title }}</span>
-                          </div>
-                          <span class="text-[10px] uppercase font-bold text-zinc-500 bg-white px-2 py-0.5 rounded border border-zinc-200">
-                            {{ s.tag }}
-                          </span>
-                        </div>
-
-                        <div class="grid sm:grid-cols-2 gap-3">
-                          <div>
-                            <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Capability Title</label>
-                            <input
-                              type="text"
-                              [(ngModel)]="s.title"
-                              (ngModelChange)="onModelChange()"
-                              class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-bold"
-                            />
-                          </div>
-                          <div>
-                            <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Category Tag</label>
-                            <input
-                              type="text"
-                              [(ngModel)]="s.tag"
-                              (ngModelChange)="onModelChange()"
-                              class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Description</label>
-                          <textarea
-                            rows="2"
-                            [(ngModel)]="s.desc"
-                            (ngModelChange)="onModelChange()"
-                            class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs leading-relaxed"
-                          ></textarea>
-                        </div>
-
-                        <!-- Card Image -->
-                        <div>
-                          <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Card Background Image</label>
-                          <div class="flex items-center gap-2">
-                            <img [src]="s.image" [alt]="s.title" class="w-12 h-10 rounded-lg object-cover border border-zinc-300 shrink-0" />
-                            <input
-                              type="text"
-                              [(ngModel)]="s.image"
-                              (ngModelChange)="onModelChange()"
-                              placeholder="/assets/villa.jpg or https://..."
-                              class="flex-1 px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-mono"
-                            />
-                            <!-- Choose a file button -->
-                            <input
-                              type="file"
-                              accept="image/*"
-                              class="hidden"
-                              #cardFileInput
-                              (change)="onUploadHomeServiceImage($event, idx)"
-                            />
-                            <button
-                              type="button"
-                              (click)="cardFileInput.click()"
-                              class="px-3 py-1.5 bg-zinc-100 hover:bg-red-50 hover:text-red-600 hover:border-red-300 text-zinc-800 text-xs font-bold rounded-lg border border-zinc-200 flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-2xs"
-                              title="Upload an image file from your computer"
-                            >
-                              <svg class="w-3.5 h-3.5 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l4-4m0 0l4 4m-4-4v12" />
-                              </svg>
-                              <span>Choose a file</span>
-                            </button>
-                          </div>
-                          <!-- Quick Presets -->
-                          <div class="flex flex-wrap gap-1 mt-1.5">
-                            <button
-                              *ngFor="let p of quickHeroPresets.slice(0, 4)"
-                              type="button"
-                              (click)="setServiceItemImage(idx, p.url)"
-                              class="text-[10px] px-2 py-0.5 rounded bg-zinc-200/80 hover:bg-zinc-300 text-zinc-700 transition-colors cursor-pointer"
-                            >
-                              {{ p.label }}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- SECTION 6: WHY CHOOSE NIGSON PROPERTIES -->
-              <div id="editor-why-choose" class="border-t border-zinc-200/80 pt-6 space-y-4 scroll-mt-36">
-                <div class="border-b border-zinc-100 pb-3 flex items-center justify-between">
-                  <div>
-                    <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Home Section 6</span>
-                    <h3 class="font-serif text-lg font-bold text-zinc-950">Why Choose Nigson Properties</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('why-choose')"
-                    class="px-2.5 py-1 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
-                  >
-                    Focus Preview ↗
-                  </button>
-                </div>
-
-                <div class="space-y-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Eyebrow / Kicker
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.whyChooseSection.kicker"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="The Nigson Standard"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                    />
-                  </div>
-
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    <div>
-                      <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                        Title Prefix
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.home.whyChooseSection.title"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Why Choose"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-serif font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-red-600 uppercase tracking-wider mb-1">
-                        Highlight Phrase (Red & Italic)
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.home.whyChooseSection.highlight"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Nigson Properties"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/30 text-xs focus:bg-white outline-none font-serif font-bold text-red-600 italic"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Subtitle / Descriptive Copy
-                    </label>
-                    <textarea
-                      rows="2"
-                      [(ngModel)]="draft.home.whyChooseSection.subtitle"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Built on institutional integrity, European engineering standards..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                    ></textarea>
-                  </div>
-
-                  <!-- 6 Pillars Cards -->
-                  <div class="pt-3 space-y-3">
-                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-900 block">
-                      Edit 6 Institutional Pillars
-                    </span>
-                    <div class="grid sm:grid-cols-2 gap-3">
-                      <div
-                        *ngFor="let item of draft.home.whyChooseSection.items; let idx = index"
-                        class="p-3.5 bg-zinc-50 rounded-xl border border-zinc-200 space-y-2"
-                      >
-                        <div class="flex items-center gap-2">
-                          <span class="w-5 h-5 rounded-full bg-red-100 text-red-600 font-bold text-[10px] flex items-center justify-center shrink-0">
-                            {{ idx + 1 }}
-                          </span>
-                          <span class="text-[11px] font-bold text-zinc-500 uppercase">Pillar #{{ idx + 1 }}</span>
-                        </div>
-                        <input
-                          type="text"
-                          [(ngModel)]="item.title"
-                          (ngModelChange)="onModelChange()"
-                          placeholder="Pillar title"
-                          class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-bold"
-                        />
-                        <textarea
-                          rows="3"
-                          [(ngModel)]="item.desc"
-                          (ngModelChange)="onModelChange()"
-                          placeholder="Pillar description"
-                          class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs leading-relaxed"
-                        ></textarea>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- SECTION 7: CLIENT TESTIMONIALS & REVIEWS -->
-              <div id="editor-testimonials" class="border-t border-zinc-200/80 pt-6 space-y-4 scroll-mt-36">
-                <div class="border-b border-zinc-100 pb-3 flex items-center justify-between">
-                  <div>
-                    <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Home Section 7</span>
-                    <h3 class="font-serif text-lg font-bold text-zinc-950">Client Testimonials & Reviews</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="scrollToSection('testimonials')"
-                    class="px-2.5 py-1 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
-                  >
-                    Focus Preview ↗
-                  </button>
-                </div>
-
-                <div class="space-y-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Eyebrow / Kicker
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.testimonialsSection.kicker"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Proven Trust & Reputation"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Main Title
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.home.testimonialsSection.title"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Client Testimonials & Reviews"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-serif text-sm font-bold"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Section Subtitle / Descriptive Copy
-                    </label>
-                    <textarea
-                      rows="2"
-                      [(ngModel)]="draft.home.testimonialsSection.subtitle"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Hear directly from verified homeowners, diaspora investors..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                    ></textarea>
-                  </div>
-
-                  <!-- Testimonials Items -->
-                  <div class="pt-3 space-y-3">
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-bold uppercase tracking-wider text-zinc-900">
-                        Verified Client Reviews ({{ draft.home.testimonialsSection.items.length }})
-                      </span>
-                      <button
-                        type="button"
-                        (click)="addHomeTestimonial()"
-                        class="px-3 py-1 bg-zinc-950 hover:bg-red-600 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
-                      >
-                        <span>+ Add Review</span>
-                      </button>
-                    </div>
-
-                    <div class="space-y-3">
-                      <div
-                        *ngFor="let t of draft.home.testimonialsSection.items; let idx = index"
-                        class="p-4 bg-zinc-50 rounded-2xl border border-zinc-200 space-y-3"
-                      >
-                        <div class="flex items-center justify-between border-b border-zinc-200/70 pb-2">
-                          <span class="text-xs font-bold text-zinc-900">Review #{{ idx + 1 }} · {{ t.name }}</span>
-                          <button
-                            type="button"
-                            (click)="removeHomeTestimonial(idx)"
-                            class="text-[11px] text-red-600 hover:text-red-800 font-semibold cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                        </div>
-
-                        <div class="grid sm:grid-cols-3 gap-3">
-                          <div>
-                            <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Client Name</label>
-                            <input
-                              type="text"
-                              [(ngModel)]="t.name"
-                              (ngModelChange)="onModelChange()"
-                              placeholder="Full Name"
-                              class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-bold"
-                            />
-                          </div>
-
-                          <div>
-                            <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Role / Designation</label>
-                            <input
-                              type="text"
-                              [(ngModel)]="t.role"
-                              (ngModelChange)="onModelChange()"
-                              placeholder="e.g. Verified Homeowner"
-                              class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs"
-                            />
-                          </div>
-
-                          <div>
-                            <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Category</label>
-                            <select
-                              [(ngModel)]="t.category"
-                              (ngModelChange)="onModelChange()"
-                              class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-medium"
-                            >
-                              <option value="Homeowner">Homeowner</option>
-                              <option value="Investor">Investor</option>
-                              <option value="Short-Stay Guest">Short-Stay Guest</option>
-                              <option value="Property Management">Property Management</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        <div class="grid sm:grid-cols-2 gap-3">
-                          <div>
-                            <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Project Referenced</label>
-                            <input
-                              type="text"
-                              [(ngModel)]="t.project"
-                              (ngModelChange)="onModelChange()"
-                              placeholder="e.g. The Grand Azure Villa"
-                              class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs"
-                            />
-                          </div>
-                          <div>
-                            <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Location</label>
-                            <input
-                              type="text"
-                              [(ngModel)]="t.location"
-                              (ngModelChange)="onModelChange()"
-                              placeholder="e.g. Banana Island, Ikoyi"
-                              class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Client Quote</label>
-                          <textarea
-                            rows="3"
-                            [(ngModel)]="t.quote"
-                            (ngModelChange)="onModelChange()"
-                            placeholder="Enter client testimonial quote..."
-                            class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs leading-relaxed italic"
-                          ></textarea>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-
-
-
-            <!-- ================= SERVICES PAGE COPY ================= -->
-            <div *ngIf="selectedPage() === 'services'" class="space-y-6">
-              <div class="border-b border-zinc-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Services Matrix</span>
-                  <h3 class="font-serif text-xl font-bold text-zinc-950">Explore 7 Core Capabilities</h3>
-                  <p class="text-xs text-zinc-500">Edit titles, summaries, images, and Phase I–IV execution roadmaps for each service.</p>
-                </div>
-                <button
-                  type="button"
-                  (click)="resetServicesToDefault()"
-                  class="px-3 py-1.5 bg-zinc-100 hover:bg-red-50 hover:text-red-600 text-zinc-700 text-xs font-semibold rounded-lg border border-zinc-200 transition-colors cursor-pointer self-start sm:self-auto shrink-0 shadow-2xs"
-                  title="Restore default 7 services with Phase I-IV roadmaps"
+                <div
+                  *ngFor="let t of draft.home.testimonialsSection.items; let idx = index"
+                  class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/60 space-y-2.5"
                 >
-                  Reset 7 Services
-                </button>
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-zinc-700">Review #{{ idx + 1 }}</span>
+                    <button type="button" (click)="removeHomeTestimonial(idx)" class="text-[11px] text-red-600 hover:underline font-semibold cursor-pointer">
+                      Delete
+                    </button>
+                  </div>
+                  <div class="grid sm:grid-cols-2 gap-2">
+                    <input type="text" [(ngModel)]="t.name" (ngModelChange)="onModelChange()" placeholder="Client Name" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-semibold outline-none" />
+                    <input type="text" [(ngModel)]="t.role" (ngModelChange)="onModelChange()" placeholder="Role" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+                  </div>
+                  <div class="grid sm:grid-cols-2 gap-2">
+                    <select [(ngModel)]="t.category" (ngModelChange)="onModelChange()" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none">
+                      <option value="Homeowner">Homeowner</option>
+                      <option value="Investor">Investor</option>
+                      <option value="Short-Stay Guest">Short-Stay Guest</option>
+                      <option value="Property Management">Property Management</option>
+                    </select>
+                    <input type="text" [(ngModel)]="t.location" (ngModelChange)="onModelChange()" placeholder="Location" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+                  </div>
+                  <input type="text" [(ngModel)]="t.project" (ngModelChange)="onModelChange()" placeholder="Project Referenced" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+                  <textarea rows="3" [(ngModel)]="t.quote" (ngModelChange)="onModelChange()" placeholder="Testimonial quote..." class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none leading-relaxed italic"></textarea>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- PROPERTIES: HUB HEADER & OFF-MARKET CTA BANNER      -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'properties' && selectedSection() === 'hubHeader'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Portfolio Header Title</label>
+                <input type="text" [(ngModel)]="draft.properties.hubHeader.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Portfolio Header Subtitle</label>
+                <textarea rows="3" [(ngModel)]="draft.properties.hubHeader.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="selectedPage() === 'properties' && selectedSection() === 'ctaBanner'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Banner Title</label>
+                <input type="text" [(ngModel)]="draft.properties.ctaBanner.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Banner Subtitle</label>
+                <textarea rows="3" [(ngModel)]="draft.properties.ctaBanner.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Button Label</label>
+                <input type="text" [(ngModel)]="draft.properties.ctaBanner.buttonText" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2.5">
+                <label class="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider">Banner Background Image</label>
+                <div class="aspect-video rounded-lg overflow-hidden border border-zinc-200 bg-zinc-900">
+                  <img [src]="draft.properties.ctaBanner.bgImage || '/assets/villa.jpg'" alt="CTA Banner" class="w-full h-full object-cover" />
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="text" [(ngModel)]="draft.properties.ctaBanner.bgImage" (ngModelChange)="onModelChange()" class="flex-1 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none" />
+                  <label class="px-3 py-2 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 text-xs font-semibold rounded-xl cursor-pointer shrink-0">
+                    Upload
+                    <input type="file" accept="image/*" class="hidden" (change)="onUploadPropertiesBannerImage($event)" />
+                  </label>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- SHORT STAY: VIP CONCIERGE BANNER                    -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'shortStay' && selectedSection() === 'conciergeBanner'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Kicker</label>
+                <input type="text" [(ngModel)]="draft.shortStay.conciergeBanner.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Banner Title</label>
+                <input type="text" [(ngModel)]="draft.shortStay.conciergeBanner.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Description</label>
+                <textarea rows="3" [(ngModel)]="draft.shortStay.conciergeBanner.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Concierge Phone</label>
+                <input type="text" [(ngModel)]="draft.shortStay.conciergeBanner.phone" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">WhatsApp Pre-Filled Message</label>
+                <textarea rows="2" [(ngModel)]="draft.shortStay.conciergeBanner.waText" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- PROJECTS: PORTFOLIO STATS & MATRIX HEADER           -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'projects' && selectedSection() === 'stats'">
+              <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2.5">
+                <span class="text-[11px] font-bold text-zinc-600 uppercase tracking-wider block">Stat Card #1 (Units)</span>
+                <input type="text" [(ngModel)]="draft.projects.stats.units" (ngModelChange)="onModelChange()" placeholder="500+" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs font-bold outline-none" />
+                <input type="text" [(ngModel)]="draft.projects.stats.unitsLabel" (ngModelChange)="onModelChange()" placeholder="Label" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+                <input type="text" [(ngModel)]="draft.projects.stats.unitsSub" (ngModelChange)="onModelChange()" placeholder="Sublabel" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
               </div>
 
-              <div class="space-y-6">
-                <div *ngFor="let s of draft.services.servicesList; let idx = index" class="p-5 bg-zinc-50/80 border border-zinc-200 rounded-2xl space-y-4">
-                  <!-- Header -->
-                  <div class="flex items-center justify-between border-b border-zinc-200/80 pb-3">
+              <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2.5">
+                <span class="text-[11px] font-bold text-zinc-600 uppercase tracking-wider block">Stat Card #2 (Track Record)</span>
+                <input type="text" [(ngModel)]="draft.projects.stats.rate" (ngModelChange)="onModelChange()" placeholder="100%" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs font-bold outline-none" />
+                <input type="text" [(ngModel)]="draft.projects.stats.rateLabel" (ngModelChange)="onModelChange()" placeholder="Label" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+                <input type="text" [(ngModel)]="draft.projects.stats.rateSub" (ngModelChange)="onModelChange()" placeholder="Sublabel" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="selectedPage() === 'projects' && selectedSection() === 'matrixHeader'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Matrix Heading</label>
+                <input type="text" [(ngModel)]="draft.projects.matrixHeader.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Matrix Subtitle</label>
+                <textarea rows="3" [(ngModel)]="draft.projects.matrixHeader.subtitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- SERVICES: INDIVIDUAL SERVICE INSPECTOR (01 - 07)    -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'services' && activeServiceIndex() !== null">
+              <ng-container *ngIf="draft.services.servicesList[activeServiceIndex()!] as svc">
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Service Title</label>
+                    <input type="text" [(ngModel)]="svc.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Tagline</label>
+                    <input type="text" [(ngModel)]="svc.tagline" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Summary</label>
+                  <textarea rows="3" [(ngModel)]="svc.summary" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2.5">
+                  <label class="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider">Service Image</label>
+                  <div class="aspect-video rounded-lg overflow-hidden border border-zinc-200 bg-zinc-900">
+                    <img [src]="svc.image" [alt]="svc.title" class="w-full h-full object-cover" />
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input type="text" [(ngModel)]="svc.image" (ngModelChange)="onModelChange()" class="flex-1 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none" />
+                    <input type="file" accept="image/*" class="hidden" #servicePageFileInput (change)="onUploadServicesPageItemImage($event, activeServiceIndex()!)" />
+                    <button type="button" (click)="servicePageFileInput.click()" class="px-3 py-2 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 text-xs font-semibold rounded-xl cursor-pointer shrink-0">
+                      Upload
+                    </button>
+                  </div>
+                </div>
+
+                <div class="pt-1 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                      Execution Phases ({{ svc.process.length }})
+                    </span>
+                    <button type="button" (click)="addServiceProcessStep(activeServiceIndex()!)" class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">
+                      + Add Phase
+                    </button>
+                  </div>
+
+                  <div *ngFor="let p of svc.process; let pIdx = index" class="p-3 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2">
                     <div class="flex items-center gap-2">
-                      <span class="w-6 h-6 rounded-lg bg-red-600 text-white font-mono font-bold text-xs flex items-center justify-center">{{ s.num }}</span>
-                      <span class="text-sm font-bold text-zinc-950 font-serif">{{ s.title }}</span>
-                    </div>
-                    <span class="text-[10px] px-2.5 py-1 bg-white text-zinc-700 rounded-md font-semibold border border-zinc-200">{{ s.tagline }}</span>
-                  </div>
-
-                  <!-- Title & Tagline -->
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    <div>
-                      <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Service Title</label>
-                      <input
-                        type="text"
-                        [(ngModel)]="s.title"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Service Title"
-                        class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Tagline</label>
-                      <input
-                        type="text"
-                        [(ngModel)]="s.tagline"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Tagline"
-                        class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <!-- Summary -->
-                  <div>
-                    <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Service Summary</label>
-                    <textarea
-                      rows="2"
-                      [(ngModel)]="s.summary"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Service Summary"
-                      class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs leading-relaxed outline-none"
-                    ></textarea>
-                  </div>
-
-                  <!-- Image URL & Choose File -->
-                  <div>
-                    <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Service Image</label>
-                    <div class="flex items-center gap-3">
-                      <img [src]="s.image" class="w-14 h-11 rounded-lg object-cover border border-zinc-300 shrink-0 shadow-2xs" alt="" />
-                      <input
-                        type="text"
-                        [(ngModel)]="s.image"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Image URL"
-                        class="flex-1 px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono outline-none"
-                      />
-                      <!-- Choose a file button -->
-                      <input
-                        type="file"
-                        accept="image/*"
-                        class="hidden"
-                        #servicePageFileInput
-                        (change)="onUploadServicesPageItemImage($event, idx)"
-                      />
+                      <input type="text" [(ngModel)]="p.step" (ngModelChange)="onModelChange()" class="w-20 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-bold text-red-600 outline-none" />
+                      <input type="text" [(ngModel)]="p.title" (ngModelChange)="onModelChange()" class="flex-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-xs font-semibold outline-none" />
                       <button
+                        *ngIf="svc.process.length > 1"
                         type="button"
-                        (click)="servicePageFileInput.click()"
-                        class="px-3 py-1.5 bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-300 text-zinc-800 text-xs font-bold rounded-lg border border-zinc-200 flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-2xs"
-                        title="Upload an image file from your computer"
+                        (click)="removeServiceProcessStep(activeServiceIndex()!, pIdx)"
+                        class="text-zinc-400 hover:text-red-600 px-1 cursor-pointer"
                       >
-                        <svg class="w-3.5 h-3.5 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l4-4m0 0l4 4m-4-4v12" />
-                        </svg>
-                        <span>Choose file</span>
+                        ✕
                       </button>
                     </div>
-                  </div>
-
-                  <!-- Execution Roadmap / Process Phases (Phase I, Phase II, Phase III, Phase IV) -->
-                  <div class="pt-2 border-t border-zinc-200/80">
-                    <div class="flex items-center justify-between mb-2.5">
-                      <div class="flex items-center gap-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-red-600">Phases & Execution Roadmap</span>
-                        <span class="text-[10px] text-zinc-400 font-medium">(Phase I · Phase II · Phase III · Phase IV)</span>
-                      </div>
-                      <button
-                        type="button"
-                        (click)="addServiceProcessStep(idx)"
-                        class="text-[11px] font-semibold text-red-600 hover:text-red-700 hover:underline cursor-pointer flex items-center gap-1"
-                      >
-                        + Add Phase
-                      </button>
-                    </div>
-
-                    <div class="grid sm:grid-cols-2 gap-3">
-                      <div
-                        *ngFor="let p of s.process; let pIdx = index"
-                        class="p-3 bg-white border border-zinc-200/90 rounded-xl space-y-2 shadow-2xs"
-                      >
-                        <div class="flex items-center justify-between gap-2">
-                          <input
-                            type="text"
-                            [(ngModel)]="p.step"
-                            (ngModelChange)="onModelChange()"
-                            placeholder="e.g. Phase I"
-                            class="w-24 px-2 py-1 rounded-lg border border-zinc-200 bg-zinc-50 focus:bg-white text-[11px] font-bold text-red-600 outline-none uppercase"
-                          />
-                          <input
-                            type="text"
-                            [(ngModel)]="p.title"
-                            (ngModelChange)="onModelChange()"
-                            placeholder="Phase Title"
-                            class="flex-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50 focus:bg-white text-xs font-semibold text-zinc-900 outline-none"
-                          />
-                          <button
-                            type="button"
-                            (click)="removeServiceProcessStep(idx, pIdx)"
-                            *ngIf="s.process.length > 1"
-                            class="text-zinc-400 hover:text-red-600 p-1 text-xs cursor-pointer"
-                            title="Remove Phase"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                        <textarea
-                          rows="2"
-                          [(ngModel)]="p.desc"
-                          (ngModelChange)="onModelChange()"
-                          placeholder="Phase description..."
-                          class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-zinc-50 focus:bg-white text-xs text-zinc-600 leading-relaxed outline-none"
-                        ></textarea>
-                      </div>
-                    </div>
+                    <textarea rows="2" [(ngModel)]="p.desc" (ngModelChange)="onModelChange()" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none leading-relaxed"></textarea>
                   </div>
                 </div>
-              </div>
-            </div>
+              </ng-container>
+            </ng-container>
 
-            <!-- ================= ABOUT PAGE COPY ================= -->
-            <div *ngIf="selectedPage() === 'about'" class="space-y-6">
-              <div class="border-b border-zinc-100 pb-3">
-                <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">About Sections</span>
-                <h3 class="font-serif text-xl font-bold text-zinc-950">Brand Origin & Narrative</h3>
+            <!-- =================================================== -->
+            <!-- ABOUT: NARRATIVE, STATS, BOARD, MISSION, VALUES     -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'about' && selectedSection() === 'narrative'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Kicker</label>
+                <input type="text" [(ngModel)]="draft.about.narrative.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
               </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Narrative Headline</label>
+                <input type="text" [(ngModel)]="draft.about.narrative.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Paragraph 1</label>
+                <textarea rows="3" [(ngModel)]="draft.about.narrative.p1" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Paragraph 2</label>
+                <textarea rows="3" [(ngModel)]="draft.about.narrative.p2" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Paragraph 3</label>
+                <textarea rows="3" [(ngModel)]="draft.about.narrative.p3" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+            </ng-container>
 
-              <div class="space-y-3">
-                <div>
-                  <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                    Narrative Headline
+            <ng-container *ngIf="selectedPage() === 'about' && selectedSection() === 'stats'">
+              <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2">
+                <span class="text-[11px] font-bold text-zinc-600 uppercase tracking-wider block">Metric #1</span>
+                <input type="text" [(ngModel)]="draft.about.stats.decadeLabel" (ngModelChange)="onModelChange()" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs font-bold outline-none" />
+                <input type="text" [(ngModel)]="draft.about.stats.decadeSub" (ngModelChange)="onModelChange()" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+              </div>
+              <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2">
+                <span class="text-[11px] font-bold text-zinc-600 uppercase tracking-wider block">Metric #2</span>
+                <input type="text" [(ngModel)]="draft.about.stats.dueDiligenceLabel" (ngModelChange)="onModelChange()" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs font-bold outline-none" />
+                <input type="text" [(ngModel)]="draft.about.stats.dueDiligenceSub" (ngModelChange)="onModelChange()" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+              </div>
+              <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2">
+                <span class="text-[11px] font-bold text-zinc-600 uppercase tracking-wider block">Metric #3</span>
+                <input type="text" [(ngModel)]="draft.about.stats.litigationLabel" (ngModelChange)="onModelChange()" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs font-bold outline-none" />
+                <input type="text" [(ngModel)]="draft.about.stats.litigationSub" (ngModelChange)="onModelChange()" class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs outline-none" />
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="selectedPage() === 'about' && selectedSection() === 'boardCard'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Tag</label>
+                <input type="text" [(ngModel)]="draft.about.boardCard.tag" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Board Card Title</label>
+                <input type="text" [(ngModel)]="draft.about.boardCard.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2.5">
+                <label class="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider">Card Image</label>
+                <div class="aspect-video rounded-lg overflow-hidden border border-zinc-200 bg-zinc-900">
+                  <img [src]="draft.about.boardCard.image" [alt]="draft.about.boardCard.title" class="w-full h-full object-cover" />
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="text" [(ngModel)]="draft.about.boardCard.image" (ngModelChange)="onModelChange()" class="flex-1 px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none" />
+                  <label class="px-3 py-2 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 text-xs font-semibold rounded-xl cursor-pointer shrink-0">
+                    Upload
+                    <input type="file" accept="image/*" class="hidden" (change)="onUploadAboutBoardImage($event)" />
                   </label>
-                  <input
-                    type="text"
-                    [(ngModel)]="draft.about.narrative.title"
-                    (ngModelChange)="onModelChange()"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                    Narrative Paragraph 1
-                  </label>
-                  <textarea
-                    rows="3"
-                    [(ngModel)]="draft.about.narrative.p1"
-                    (ngModelChange)="onModelChange()"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                  ></textarea>
-                </div>
-
-                <div>
-                  <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                    Narrative Paragraph 2
-                  </label>
-                  <textarea
-                    rows="3"
-                    [(ngModel)]="draft.about.narrative.p2"
-                    (ngModelChange)="onModelChange()"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                  ></textarea>
-                </div>
-
-                <div>
-                  <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                    Narrative Paragraph 3
-                  </label>
-                  <textarea
-                    rows="3"
-                    [(ngModel)]="draft.about.narrative.p3"
-                    (ngModelChange)="onModelChange()"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                  ></textarea>
                 </div>
               </div>
+            </ng-container>
 
-              <!-- Executive Board Card Image -->
-              <div class="p-4 bg-zinc-50 border border-zinc-200 rounded-2xl space-y-3">
-                <span class="text-xs font-bold uppercase tracking-wider text-zinc-900 block">Executive Board Card Image</span>
-                <div class="flex items-center gap-3">
-                  <img [src]="draft.about.boardCard.image" class="w-16 h-12 rounded-xl object-cover border border-zinc-300 shadow-sm" alt="" />
-                  <div class="flex-1 space-y-1">
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.about.boardCard.title"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Board card title"
-                      class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-semibold"
-                    />
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.about.boardCard.image"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="/assets/consultation.jpg"
-                      class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono"
-                    />
-                  </div>
-                </div>
+            <ng-container *ngIf="selectedPage() === 'about' && selectedSection() === 'missionVision'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Our Mission</label>
+                <textarea rows="4" [(ngModel)]="draft.about.missionVision.mission" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
               </div>
-
-              <!-- Strategic Mission & Vision -->
-              <div class="border-t border-zinc-200/80 pt-5 space-y-4">
-                <div class="border-b border-zinc-100 pb-2">
-                  <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Strategic North Star</span>
-                  <h3 class="font-serif text-xl font-bold text-zinc-950">Our Mission & Our Vision</h3>
-                </div>
-
-                <div class="p-4 bg-zinc-50 border border-zinc-200 rounded-2xl space-y-2">
-                  <div class="flex items-center gap-2">
-                    <span class="text-base">🎯</span>
-                    <label class="block text-xs font-bold text-zinc-900 uppercase tracking-wider">
-                      Our Mission
-                    </label>
-                  </div>
-                  <textarea
-                    rows="3"
-                    [(ngModel)]="draft.about.missionVision.mission"
-                    (ngModelChange)="onModelChange()"
-                    placeholder="Enter our mission statement..."
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs focus:bg-white outline-none leading-relaxed"
-                  ></textarea>
-                </div>
-
-                <div class="p-4 bg-zinc-900 text-white border border-zinc-800 rounded-2xl space-y-2">
-                  <div class="flex items-center gap-2">
-                    <span class="text-base">🏛️</span>
-                    <label class="block text-xs font-bold text-red-400 uppercase tracking-wider">
-                      Our Vision
-                    </label>
-                  </div>
-                  <textarea
-                    rows="3"
-                    [(ngModel)]="draft.about.missionVision.vision"
-                    (ngModelChange)="onModelChange()"
-                    placeholder="Enter our vision statement..."
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-white text-xs focus:border-red-500 outline-none leading-relaxed"
-                  ></textarea>
-                </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Our Vision</label>
+                <textarea rows="3" [(ngModel)]="draft.about.missionVision.vision" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
               </div>
+            </ng-container>
 
-              <!-- Our 7 Core Values -->
-              <div class="border-t border-zinc-200/80 pt-5 space-y-4">
-                <div class="border-b border-zinc-100 pb-2 flex items-center justify-between">
-                  <div>
-                    <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">The Nigson Standard</span>
-                    <h3 class="font-serif text-xl font-bold text-zinc-950">Our 7 Core Values</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="addCoreValue()"
-                    class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-xs font-bold cursor-pointer transition-all flex items-center gap-1"
-                  >
-                    <span>+ Add Value</span>
-                  </button>
-                </div>
-
-                <div class="space-y-3">
-                  <div
-                    *ngFor="let val of draft.about.coreValues; let idx = index; trackBy: trackByIndex"
-                    class="p-4 bg-zinc-50 border border-zinc-200/90 rounded-2xl space-y-3 relative"
-                  >
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-mono font-bold text-red-600">Core Value #0{{ idx + 1 }}</span>
-                      <button
-                        *ngIf="draft.about.coreValues.length > 1"
-                        type="button"
-                        (click)="removeCoreValue(idx)"
-                        class="text-[11px] text-zinc-400 hover:text-red-600 cursor-pointer font-bold transition-colors"
-                      >
-                        Remove
-                      </button>
-                    </div>
-
-                    <div>
-                      <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Value Title</label>
-                      <input
-                        type="text"
-                        [(ngModel)]="val.title"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="e.g. Professionalism"
-                        class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-semibold"
-                      />
-                    </div>
-
-                    <div>
-                      <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Description</label>
-                      <textarea
-                        rows="2"
-                        [(ngModel)]="val.desc"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Detailed ethical conduct or standard description..."
-                        class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs leading-relaxed"
-                      ></textarea>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Why Choose Nigson Properties -->
-              <div class="border-t border-zinc-200/80 pt-5 space-y-4">
-                <div class="border-b border-zinc-100 pb-2 flex items-center justify-between">
-                  <div>
-                    <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Value Proposition</span>
-                    <h3 class="font-serif text-xl font-bold text-zinc-950">Why Choose Nigson Properties</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="addWhyChoose()"
-                    class="px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-300 rounded-lg text-xs font-bold cursor-pointer transition-all flex items-center gap-1"
-                  >
-                    <span>+ Add Reason</span>
-                  </button>
-                </div>
-
-                <div class="space-y-3">
-                  <div
-                    *ngFor="let pillar of draft.about.whyChoose; let idx = index; trackBy: trackByIndex"
-                    class="p-4 bg-[#FAF9F6] border border-zinc-200/90 rounded-2xl space-y-3"
-                  >
-                    <div class="flex items-center justify-between">
-                      <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-md bg-red-100 text-red-600 flex items-center justify-center font-bold text-[10px]">✓</span>
-                        <span class="text-xs font-bold text-zinc-700">Pillar #{{ idx + 1 }}</span>
-                      </div>
-                      <button
-                        *ngIf="draft.about.whyChoose.length > 1"
-                        type="button"
-                        (click)="removeWhyChoose(idx)"
-                        class="text-[11px] text-zinc-400 hover:text-red-600 cursor-pointer font-bold transition-colors"
-                      >
-                        Remove
-                      </button>
-                    </div>
-
-                    <div>
-                      <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Pillar Title</label>
-                      <input
-                        type="text"
-                        [(ngModel)]="pillar.title"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="e.g. A Decade of Excellence"
-                        class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-semibold"
-                      />
-                    </div>
-
-                    <div>
-                      <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Description</label>
-                      <textarea
-                        rows="2"
-                        [(ngModel)]="pillar.desc"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Detailed pillar description..."
-                        class="w-full px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs leading-relaxed"
-                      ></textarea>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ================= CONTACT PAGE COPY ================= -->
-            <div *ngIf="selectedPage() === 'contact'" class="space-y-5">
-              <div class="border-b border-zinc-100 pb-3">
-                <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Contact Sections</span>
-                <h3 class="font-serif text-xl font-bold text-zinc-950">Direct Channels & Office Details</h3>
-              </div>
-
-              <div class="space-y-3">
-                <div>
-                  <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                    Office Heading
-                  </label>
-                  <input
-                    type="text"
-                    [(ngModel)]="draft.contact.office.title"
-                    (ngModelChange)="onModelChange()"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                    Office Subtitle
-                  </label>
-                  <textarea
-                    rows="2"
-                    [(ngModel)]="draft.contact.office.desc"
-                    (ngModelChange)="onModelChange()"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                  ></textarea>
-                </div>
-
-                <!-- Telephone Lines -->
-                <div class="grid sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Primary Telephone Line
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.contact.office.phones[0]"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="08073467809"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Secondary Telephone Line
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.contact.office.phones[1]"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="09134446722"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div class="grid sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Address Line 1
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.contact.office.addressLine1"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Address Line 2 (City / State)
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.contact.office.addressLine2"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div class="grid sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Corporate Email
-                    </label>
-                    <input
-                      type="email"
-                      [(ngModel)]="draft.contact.office.email"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Office Hours
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.contact.office.hours"
-                      (ngModelChange)="onModelChange()"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div class="grid sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      WhatsApp Direct Line
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.contact.office.whatsapp"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="2348073467809"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Headquarters Card Label
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.contact.office.headquartersTitle"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Corporate Headquarters"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <!-- ================= SECTION: PROPERTY INQUIRY & CONSULTATION ================= -->
-              <div class="border-t border-zinc-200/80 pt-5 space-y-4">
-                <div class="border-b border-zinc-100 pb-2">
-                  <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Lead Generation & Advisory</span>
-                  <h3 class="font-serif text-xl font-bold text-zinc-950">Property Inquiry & Consultation</h3>
-                </div>
-
-                <div class="space-y-3">
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    <div>
-                      <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                        Form Kicker
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.contact.inquiryForm.kicker"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="CLIENT ENGAGEMENT"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                        Submit Button Text
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.contact.inquiryForm.buttonText"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="SUBMIT PROPERTY INQUIRY"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Form Title
-                    </label>
-                    <input
-                      type="text"
-                      [(ngModel)]="draft.contact.inquiryForm.title"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Property Inquiry & Consultation"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none font-semibold text-zinc-950"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                      Form Subtitle / Instructions
-                    </label>
-                    <textarea
-                      rows="2"
-                      [(ngModel)]="draft.contact.inquiryForm.desc"
-                      (ngModelChange)="onModelChange()"
-                      placeholder="Complete this inquiry form and our designated sales and client services team will contact you promptly."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none leading-relaxed"
-                    ></textarea>
-                  </div>
-
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    <div>
-                      <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                        Success Banner Title
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.contact.inquiryForm.successTitle"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Inquiry Dispatched Successfully"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1">
-                        Success Confirmation Note
-                      </label>
-                      <input
-                        type="text"
-                        [(ngModel)]="draft.contact.inquiryForm.successMessage"
-                        (ngModelChange)="onModelChange()"
-                        placeholder="Our sales and client services team will contact you shortly."
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs focus:bg-white outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-
-
-        </div>
-
-        <!-- RIGHT COLUMN: THE EXACT LIVE PAGE VIEW (CANVAS / IFRAME) -->
-        <div
-          *ngIf="viewMode() !== 'editor'"
-          class="flex flex-col items-center"
-          [ngClass]="getPreviewColClass()"
-        >
-          <!-- BROWSER CHROME MOCK FRAME -->
-          <div
-            class="w-full bg-[#18181B] rounded-2xl overflow-hidden shadow-2xl border border-zinc-700/80 transition-all duration-300"
-            [ngClass]="getViewportClass()"
-          >
-            <!-- Browser Chrome Header Bar -->
-            <div class="bg-[#27272A] px-4 py-2.5 flex items-center justify-between gap-3 border-b border-zinc-700 select-none">
-              <!-- Window Traffic Light Dots -->
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="w-3 h-3 rounded-full bg-[#EF4444] inline-block"></span>
-                <span class="w-3 h-3 rounded-full bg-[#F59E0B] inline-block"></span>
-                <span class="w-3 h-3 rounded-full bg-[#10B981] inline-block"></span>
-              </div>
-
-              <!-- Address Bar Mock with Real Route & SSL Lock -->
-              <div class="flex-1 max-w-lg bg-[#18181B] rounded-lg px-3 py-1 flex items-center gap-2 text-zinc-300 text-xs border border-zinc-700">
-                <svg class="w-3 h-3 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                <span class="text-zinc-500 font-mono text-[11px]">https://</span>
-                <span class="text-white font-mono text-[11px] font-medium truncate">nigsonproperties.com{{ activePageTab.route }}</span>
-                <span class="ml-auto text-[9px] font-mono text-emerald-400 bg-emerald-950/80 px-1.5 py-0.2 rounded border border-emerald-800">
-                  LIVE 200 OK
+            <ng-container *ngIf="selectedPage() === 'about' && selectedSection() === 'coreValues'">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                  Core Values ({{ draft.about.coreValues.length }})
                 </span>
-              </div>
-
-              <!-- Device & Live Indicator -->
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-[10px] font-mono text-zinc-400 bg-zinc-800 px-2 py-0.5 rounded border border-zinc-700">
-                  {{ getViewportDimensions() }}
-                </span>
-                <button
-                  type="button"
-                  (click)="reloadPreview()"
-                  class="p-1 text-zinc-400 hover:text-white transition-colors cursor-pointer"
-                  title="Refresh exact page preview"
-                >
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
+                <button type="button" (click)="addCoreValue()" class="px-3 py-1 rounded-lg bg-zinc-950 hover:bg-red-600 text-white text-[11px] font-bold cursor-pointer">
+                  + Add Value
                 </button>
               </div>
-            </div>
 
-            <!-- THE EXACT LIVE PAGE IFRAME -->
-            <div class="relative bg-white w-full">
-              <iframe
-                [src]="currentSafeUrl"
-                class="w-full border-none transition-all duration-300"
-                style="height: 780px;"
-                title="Exact Live Website Page Preview"
-              ></iframe>
-
-              <!-- Floating Live Preview Badge -->
-              <div class="absolute bottom-4 right-4 z-20 pointer-events-none bg-zinc-950/90 text-white backdrop-blur-md px-3 py-1.5 rounded-full border border-zinc-700 shadow-xl flex items-center gap-2 text-xs">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="font-sans font-medium text-[11px]">Exact Render: {{ activePageTab.name }}</span>
+              <div *ngFor="let val of draft.about.coreValues; let idx = index; trackBy: trackByIndex" class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-zinc-600">Value #{{ idx + 1 }}</span>
+                  <button *ngIf="draft.about.coreValues.length > 1" type="button" (click)="removeCoreValue(idx)" class="text-[11px] text-red-600 hover:underline font-semibold cursor-pointer">
+                    Remove
+                  </button>
+                </div>
+                <input type="text" [(ngModel)]="val.title" (ngModelChange)="onModelChange()" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-semibold outline-none" />
+                <textarea rows="2" [(ngModel)]="val.desc" (ngModelChange)="onModelChange()" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none leading-relaxed"></textarea>
               </div>
-            </div>
-          </div>
+            </ng-container>
 
-          <!-- Bottom helper hint -->
-          <div class="mt-2 text-center text-xs text-zinc-400 flex items-center justify-center gap-2">
-            <span>Scroll & click inside the frame to test exact page interactivity.</span>
-            <span>·</span>
-            <button (click)="openLivePageInNewTab()" class="text-red-600 hover:underline font-semibold cursor-pointer">
-              Open Fullscreen ↗
-            </button>
-          </div>
-        </div>
+            <ng-container *ngIf="selectedPage() === 'about' && selectedSection() === 'whyChoose'">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                  Value Pillars ({{ draft.about.whyChoose.length }})
+                </span>
+                <button type="button" (click)="addWhyChoose()" class="px-3 py-1 rounded-lg bg-zinc-950 hover:bg-red-600 text-white text-[11px] font-bold cursor-pointer">
+                  + Add Reason
+                </button>
+              </div>
 
+              <div *ngFor="let pillar of draft.about.whyChoose; let idx = index; trackBy: trackByIndex" class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-zinc-600">Pillar #{{ idx + 1 }}</span>
+                  <button *ngIf="draft.about.whyChoose.length > 1" type="button" (click)="removeWhyChoose(idx)" class="text-[11px] text-red-600 hover:underline font-semibold cursor-pointer">
+                    Remove
+                  </button>
+                </div>
+                <input type="text" [(ngModel)]="pillar.title" (ngModelChange)="onModelChange()" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-semibold outline-none" />
+                <textarea rows="2" [(ngModel)]="pillar.desc" (ngModelChange)="onModelChange()" class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs outline-none leading-relaxed"></textarea>
+              </div>
+            </ng-container>
+
+            <!-- =================================================== -->
+            <!-- CONTACT: OFFICE, VIP DESK, INQUIRY FORM             -->
+            <!-- =================================================== -->
+            <ng-container *ngIf="selectedPage() === 'contact' && selectedSection() === 'office'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Section Kicker</label>
+                <input type="text" [(ngModel)]="draft.contact.office.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Office Heading</label>
+                <input type="text" [(ngModel)]="draft.contact.office.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Office Subtitle</label>
+                <textarea rows="2" [(ngModel)]="draft.contact.office.desc" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Headquarters Card Label</label>
+                <input type="text" [(ngModel)]="draft.contact.office.headquartersTitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Address Line 1</label>
+                  <input type="text" [(ngModel)]="draft.contact.office.addressLine1" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Address Line 2</label>
+                  <input type="text" [(ngModel)]="draft.contact.office.addressLine2" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                </div>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Primary Phone</label>
+                  <input type="text" [(ngModel)]="draft.contact.office.phones[0]" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Secondary Phone</label>
+                  <input type="text" [(ngModel)]="draft.contact.office.phones[1]" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none focus:border-blue-500" />
+                </div>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Email Address</label>
+                  <input type="email" [(ngModel)]="draft.contact.office.email" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Office Hours</label>
+                  <input type="text" [(ngModel)]="draft.contact.office.hours" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">WhatsApp Line</label>
+                <input type="text" [(ngModel)]="draft.contact.office.whatsapp" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono outline-none focus:border-blue-500" />
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="selectedPage() === 'contact' && selectedSection() === 'vipNotice'">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">VIP Notice Title</label>
+                <input type="text" [(ngModel)]="draft.contact.office.vipNoticeTitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">VIP Notice Description</label>
+                <textarea rows="4" [(ngModel)]="draft.contact.office.vipNoticeDesc" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="selectedPage() === 'contact' && selectedSection() === 'inquiryForm'">
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Form Kicker</label>
+                  <input type="text" [(ngModel)]="draft.contact.inquiryForm.kicker" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Submit Button Text</label>
+                  <input type="text" [(ngModel)]="draft.contact.inquiryForm.buttonText" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Form Title</label>
+                <input type="text" [(ngModel)]="draft.contact.inquiryForm.title" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Form Instructions</label>
+                <textarea rows="3" [(ngModel)]="draft.contact.inquiryForm.desc" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Success Title</label>
+                <input type="text" [(ngModel)]="draft.contact.inquiryForm.successTitle" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Success Confirmation Note</label>
+                <textarea rows="2" [(ngModel)]="draft.contact.inquiryForm.successMessage" (ngModelChange)="onModelChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs outline-none focus:border-blue-500 leading-relaxed"></textarea>
+              </div>
+            </ng-container>
+
+          </div>
+        </aside>
       </div>
     </div>
   `
@@ -2082,61 +1274,162 @@ export class AdminCmsComponent {
   cmsService = inject(CmsService);
   sanitizer = inject(DomSanitizer);
 
+  @ViewChild('previewIframe') previewIframe?: ElementRef<HTMLIFrameElement>;
+
   logAction = output<{ action: string; target: string }>();
   showToastMsg = output<string>();
+  editorModeActive = output<boolean>();
 
+  screenMode = signal<CmsScreenMode>('list');
+  studioView = signal<CmsStudioView>('edit');
   selectedPage = signal<CmsPageId>('home');
+  selectedSection = signal<string>('hero');
   viewport = signal<CmsViewport>('desktop');
-  viewMode = signal<CmsViewMode>('split');
-  editorSection = signal<'content'>('content');
   previewNonce = signal<number>(Date.now());
+  pageSearch = '';
 
-  // Deep clone of CMS content for two-way binding
-  draft: CmsContent = JSON.parse(JSON.stringify(this.cmsService.cmsData()));
+  viewportOptions: { id: CmsViewport; label: string }[] = [
+    { id: 'desktop', label: 'Desktop' },
+    { id: 'laptop', label: 'Laptop' },
+    { id: 'tablet', label: 'Tablet' },
+    { id: 'mobile', label: 'Mobile' }
+  ];
 
-  constructor() {
-    this.ensureDraftIntegrity();
-  }
+  // Deep clone of draft CMS content for instant preview binding
+  draft: CmsContent = JSON.parse(JSON.stringify(this.cmsService.draftData()));
 
   pages: CmsPageTab[] = [
-    { id: 'home', name: 'Home Page', route: '/', icon: '🏠', badge: 'HERO', description: 'Hero, Nigson Standard, Stats & Featured' },
-    { id: 'properties', name: 'Properties Page', route: '/properties', icon: '🏢', badge: 'PORTFOLIO', description: 'Curated Portfolio & Off-Market Banner' },
-    { id: 'shortStay', name: 'Short Stay Page', route: '/short-stay', icon: '🛎️', badge: 'SUITES', description: 'Executive Suites & VIP Hospitality Desk' },
-    { id: 'projects', name: 'Projects Page', route: '/projects', icon: '🏗️', badge: 'PIPELINE', description: 'Developments Matrix & Portfolio Stats' },
-    { id: 'services', name: 'Services Page', route: '/services', icon: '🛠️', badge: 'SERVICES', description: 'Full Real Estate 6 Services Matrix' },
-    { id: 'about', name: 'About Page', route: '/about', icon: '🏛️', badge: 'HERITAGE', description: 'Pedigree, Narrative & Board Leadership' },
-    { id: 'contact', name: 'Contact Page', route: '/contact', icon: '📞', badge: 'VIP DESK', description: 'Corporate Office, Direct Phones & Email' }
+    {
+      id: 'home',
+      name: 'Home',
+      route: '/',
+      description: 'Hero, Nigson Standard, Featured Showcase & Reviews',
+      sections: [
+        { id: 'hero', label: 'Hero Header', anchor: 'hero' },
+        { id: 'standard', label: 'The Nigson Standard', anchor: 'standard' },
+        { id: 'propertiesSection', label: 'Properties Showcase', anchor: 'properties' },
+        { id: 'projectsSection', label: 'Projects Matrix', anchor: 'projects' },
+        { id: 'shortStaySection', label: 'Short-Stay Suites', anchor: 'shortstay' },
+        { id: 'servicesSection', label: '7 Core Capabilities', anchor: 'services' },
+        { id: 'whyChooseSection', label: 'Why Choose Nigson', anchor: 'why-choose' },
+        { id: 'testimonialsSection', label: 'Testimonials', anchor: 'testimonials' }
+      ]
+    },
+    {
+      id: 'properties',
+      name: 'Properties',
+      route: '/properties',
+      description: 'Portfolio Hero, Header & Advisory Banner',
+      sections: [
+        { id: 'hero', label: 'Hero Header', anchor: 'hero' },
+        { id: 'hubHeader', label: 'Portfolio Header', anchor: 'hub-header' },
+        { id: 'ctaBanner', label: 'Off-Market CTA Banner', anchor: 'cta-banner' }
+      ]
+    },
+    {
+      id: 'shortStay',
+      name: 'Short Stay',
+      route: '/short-stay',
+      description: 'Serviced Suites Hero & VIP Hospitality Desk',
+      sections: [
+        { id: 'hero', label: 'Hero Header', anchor: 'hero' },
+        { id: 'conciergeBanner', label: 'VIP Concierge Banner', anchor: 'concierge-banner' }
+      ]
+    },
+    {
+      id: 'projects',
+      name: 'Projects',
+      route: '/projects',
+      description: 'Developments Hero, Stats & Matrix Header',
+      sections: [
+        { id: 'hero', label: 'Hero Header', anchor: 'hero' },
+        { id: 'stats', label: 'Portfolio Stats', anchor: 'stats' },
+        { id: 'matrixHeader', label: 'Matrix Header', anchor: 'matrixHeader' }
+      ]
+    },
+    {
+      id: 'services',
+      name: 'Services',
+      route: '/services',
+      description: 'Services Hero & 7 Core Capabilities Matrix',
+      sections: [
+        { id: 'hero', label: 'Hero Header', anchor: 'hero' },
+        { id: 'service-0', label: '01. Building Construction', anchor: 'service-0' },
+        { id: 'service-1', label: '02. Project Development', anchor: 'service-1' },
+        { id: 'service-2', label: '03. Property Management', anchor: 'service-2' },
+        { id: 'service-3', label: '04. Project Management', anchor: 'service-3' },
+        { id: 'service-4', label: '05. Facility Management', anchor: 'service-4' },
+        { id: 'service-5', label: '06. Sales & Leasing', anchor: 'service-5' },
+        { id: 'service-6', label: '07. Short-Stay Suites', anchor: 'service-6' }
+      ]
+    },
+    {
+      id: 'about',
+      name: 'About',
+      route: '/about',
+      description: 'Heritage, Narrative, Mission, Vision & Values',
+      sections: [
+        { id: 'hero', label: 'Hero Header', anchor: 'hero' },
+        { id: 'narrative', label: 'Brand Origin & Narrative', anchor: 'narrative' },
+        { id: 'stats', label: 'Track Record Stats', anchor: 'stats' },
+        { id: 'boardCard', label: 'Executive Board Card', anchor: 'board-card' },
+        { id: 'missionVision', label: 'Mission & Vision', anchor: 'mission-vision' },
+        { id: 'coreValues', label: '7 Core Values', anchor: 'core-values' },
+        { id: 'whyChoose', label: 'Why Choose Nigson', anchor: 'why-choose' }
+      ]
+    },
+    {
+      id: 'contact',
+      name: 'Contact',
+      route: '/contact',
+      description: 'Office Locations, VIP Desk & Inquiry Form',
+      sections: [
+        { id: 'hero', label: 'Hero Header', anchor: 'hero' },
+        { id: 'office', label: 'Corporate Office', anchor: 'office' },
+        { id: 'vipNotice', label: 'VIP Advisory Notice', anchor: 'vip-notice' },
+        { id: 'inquiryForm', label: 'Property Inquiry Form', anchor: 'inquiry-form' }
+      ]
+    }
   ];
 
   quickHeroPresets = [
     { label: 'Lagoon Estate', url: '/assets/hero.jpg' },
     { label: 'Waterfront Villa', url: '/assets/villa.jpg' },
     { label: 'Sky Penthouse', url: '/assets/penthouse.jpg' },
+    { label: 'Banana Island', url: '/assets/banana-1.jpg' },
     { label: 'Whitesand Enclave', url: '/assets/projects/whitesand-1.jpg' },
-    { label: 'Executive Suite I', url: '/assets/suite1.jpg' },
+    { label: 'Fatai Bankole', url: '/assets/fatai-bankole-1.jpg' },
+    { label: 'White Oaks', url: '/assets/white-oaks-1.jpg' },
+    { label: 'Olufemi Olatunji', url: '/assets/olufemi-olatunji-1.jpg' },
+    { label: 'Shortlet Suite', url: '/assets/benson-close-1.jpg' },
     { label: 'Executive Board', url: '/assets/consultation.jpg' }
   ];
 
-  assetGallery = [
-    { label: 'Lagoon Estate Dusk', url: '/assets/hero.jpg' },
-    { label: 'Waterfront Villa', url: '/assets/villa.jpg' },
-    { label: 'Sky Penthouse Terrace', url: '/assets/penthouse.jpg' },
-    { label: 'Contemporary Townhomes', url: '/assets/terrace.jpg' },
-    { label: 'Whitesand Enclave Lekki', url: '/assets/projects/whitesand-1.jpg' },
-    { label: 'White Oaks Phase II', url: '/assets/white-oaks-1.jpg' },
-    { label: 'Banana Island Waterfront', url: '/assets/banana-1.jpg' },
-    { label: 'Fatai Bankole Villa', url: '/assets/fatai-bankole-1.jpg' },
-    { label: 'Executive Suite I (Ikoyi)', url: '/assets/suite1.jpg' },
-    { label: 'Executive Suite II (Banana)', url: '/assets/suite2.jpg' },
-    { label: 'High-Rise Architectural Towers', url: '/assets/towers.jpg' },
-    { label: 'Master Community Horizon', url: '/assets/community.jpg' },
-    { label: 'Executive Board Consultation', url: '/assets/consultation.jpg' },
-    { label: 'Olufemi Olatunji Residence', url: '/assets/olufemi-olatunji-1.jpg' },
-    { label: 'Benson Close Luxury Suite', url: '/assets/benson-close-1.jpg' }
-  ];
+  constructor() {
+    this.ensureDraftIntegrity();
+  }
+
+  filteredPages(): CmsPageTab[] {
+    const q = this.pageSearch.trim().toLowerCase();
+    if (!q) return this.pages;
+    return this.pages.filter(
+      p => p.name.toLowerCase().includes(q) || p.route.toLowerCase().includes(q)
+    );
+  }
+
+  getPageMeta(pageId: CmsPageId): CmsPageMeta {
+    return this.cmsService.pageMeta()[pageId];
+  }
 
   get activePageTab(): CmsPageTab {
     return this.pages.find(p => p.id === this.selectedPage()) || this.pages[0];
+  }
+
+  get activeSectionDef(): CmsSectionDef {
+    return (
+      this.activePageTab.sections.find(s => s.id === this.selectedSection()) ||
+      this.activePageTab.sections[0]
+    );
   }
 
   get activeHero(): any {
@@ -2144,80 +1437,142 @@ export class AdminCmsComponent {
     return this.draft[page].hero;
   }
 
-  get currentSafeUrl(): SafeResourceUrl {
-    const tab = this.activePageTab;
+  activeServiceIndex(): number | null {
+    const sec = this.selectedSection();
+    if (!sec.startsWith('service-')) return null;
+    const idx = Number(sec.replace('service-', ''));
+    return Number.isNaN(idx) ? null : idx;
+  }
+
+  readonly currentSafeUrl = computed<SafeResourceUrl>(() => {
+    const pageId = this.selectedPage();
+    const tab = this.pages.find(p => p.id === pageId) || this.pages[0];
     const url = `${tab.route}?preview=1&v=${this.previewNonce()}`;
     return this.sanitizer.bypassSecurityTrustResourceUrl(url);
-  }
+  });
 
   trackByIndex(index: number): number {
     return index;
   }
 
-  selectPage(pageId: CmsPageId) {
+  openPageEditor(pageId: CmsPageId) {
+    this.draft = JSON.parse(JSON.stringify(this.cmsService.draftData()));
+    this.ensureDraftIntegrity();
     this.selectedPage.set(pageId);
+    this.selectedSection.set('hero');
+    this.studioView.set('edit');
+    this.viewport.set('desktop');
+    this.screenMode.set('editor');
     this.previewNonce.set(Date.now());
+    this.editorModeActive.emit(true);
+  }
+
+  closePageEditor() {
+    this.screenMode.set('list');
+    this.editorModeActive.emit(false);
+  }
+
+  openLiveRoute(route: string) {
+    if (typeof window !== 'undefined') {
+      window.open(route, '_blank');
+    }
+  }
+
+  selectSection(sec: CmsSectionDef) {
+    this.selectedSection.set(sec.id);
+    this.scrollPreviewToAnchor(sec.anchor);
+  }
+
+  isSectionVisible(sectionId: string): boolean {
+    return this.cmsService.isDraftSectionVisible(this.selectedPage(), sectionId);
+  }
+
+  toggleSectionVisibility(sectionId: string, event: Event) {
+    event.stopPropagation();
+    const visible = this.cmsService.toggleDraftSectionVisibility(this.selectedPage(), sectionId);
+    const sec = this.activePageTab.sections.find(s => s.id === sectionId);
+    this.showToastMsg.emit(
+      `${sec?.label || 'Section'} ${visible ? 'shown' : 'hidden'} in preview. Click Publish to apply live.`
+    );
   }
 
   getViewportClass(): string {
     switch (this.viewport()) {
-      case 'laptop': return 'max-w-[1024px]';
-      case 'tablet': return 'max-w-[768px]';
-      case 'mobile': return 'max-w-[390px]';
-      default: return 'w-full';
+      case 'laptop':
+        return 'max-w-[1024px]';
+      case 'tablet':
+        return 'max-w-[768px]';
+      case 'mobile':
+        return 'max-w-[390px]';
+      default:
+        return 'w-full';
     }
   }
 
-  getViewportDimensions(): string {
-    switch (this.viewport()) {
-      case 'laptop': return '1024 × 780';
-      case 'tablet': return '768 × 780';
-      case 'mobile': return '390 × 780';
-      default: return '100% Fluid';
+  scrollPreviewToAnchor(anchorId: string) {
+    if (typeof document === 'undefined') return;
+    try {
+      const iframeEl = this.previewIframe?.nativeElement || (document.querySelector('iframe') as HTMLIFrameElement | null);
+      const doc = iframeEl?.contentDocument || iframeEl?.contentWindow?.document;
+      const target = doc?.getElementById(anchorId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch {
+      // Ignore cross-origin scroll errors
     }
   }
 
-  getContentColClass(): string {
-    if (this.viewMode() !== 'split') {
-      return 'w-full';
-    }
-    return 'lg:col-span-6 lg:min-h-[850px] lg:max-h-[calc(100vh-40px)] xl:min-h-[920px] lg:overflow-y-auto lg:pr-3.5 custom-scrollbar scroll-smooth';
+  reloadPreview() {
+    this.previewNonce.set(Date.now());
+    this.showToastMsg.emit(`Refreshed preview of ${this.activePageTab.name}.`);
   }
 
-  getPreviewColClass(): string {
-    if (this.viewMode() !== 'split') {
-      return 'w-full';
-    }
-    return 'lg:col-span-6 lg:sticky lg:top-4';
+  onModelChange() {
+    const page = this.selectedPage();
+    this.cmsService.updateDraftPage(page, this.draft[page], true);
   }
 
-  onUploadHomeServiceImage(event: Event, itemIndex: number) {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          this.draft.home.servicesSection.items[itemIndex].image = reader.result;
-          this.onModelChange();
-          this.showToastMsg.emit(`Capability #${itemIndex + 1} image uploaded successfully.`);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
+  saveDraft() {
+    const page = this.selectedPage();
+    this.cmsService.updateDraftPage(page, this.draft[page], true);
+
+    this.logAction.emit({
+      action: 'CMS Draft Saved',
+      target: `CMS: ${this.activePageTab.name} (${this.activePageTab.route}) saved as draft.`
+    });
+    this.showToastMsg.emit(`Draft saved for "${this.activePageTab.name}".`);
   }
 
-  onUploadServicesPageItemImage(event: Event, itemIndex: number) {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          this.draft.services.servicesList[itemIndex].image = reader.result;
-          this.onModelChange();
-          this.showToastMsg.emit(`Service #${itemIndex + 1} image uploaded successfully.`);
-        }
-      };
-      reader.readAsDataURL(file);
+  publishCurrentPage() {
+    const page = this.selectedPage();
+    this.cmsService.updatePage(page, this.draft[page]);
+    this.previewNonce.set(Date.now());
+
+    this.logAction.emit({
+      action: 'Page Content Published',
+      target: `CMS: ${this.activePageTab.name} (${this.activePageTab.route}) published live.`
+    });
+    this.showToastMsg.emit(`Published "${this.activePageTab.name}" to live website!`);
+  }
+
+  resetCurrentPage() {
+    const page = this.selectedPage();
+    if (
+      confirm(
+        `Restore "${this.activePageTab.name}" back to corporate defaults? Unsaved draft edits will be discarded.`
+      )
+    ) {
+      this.cmsService.resetPage(page);
+      this.draft[page] = JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT[page]));
+      this.ensureDraftIntegrity();
+      this.previewNonce.set(Date.now());
+
+      this.logAction.emit({
+        action: 'Page Content Reset',
+        target: `CMS: ${this.activePageTab.name} restored to default values.`
+      });
+      this.showToastMsg.emit(`Restored "${this.activePageTab.name}" to defaults.`);
     }
   }
 
@@ -2228,53 +1583,83 @@ export class AdminCmsComponent {
 
   onUploadHeroImage(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          this.activeHero.bgImage = reader.result;
-          this.onModelChange();
-          this.showToastMsg.emit('Image uploaded successfully into draft.');
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  }
-
-  onModelChange() {
-    // Automatically propagate changes to the service and iframe live!
-    const page = this.selectedPage();
-    this.cmsService.updatePage(page, this.draft[page]);
-  }
-
-  reloadPreview() {
-    this.previewNonce.set(Date.now());
-    this.showToastMsg.emit(`Refreshed live preview of ${this.activePageTab.name}.`);
-  }
-
-  scrollToSection(anchorId: string) {
-    if (typeof document !== 'undefined') {
-      const el = document.getElementById('editor-' + anchorId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.activeHero.bgImage = reader.result;
+        this.onModelChange();
+        this.showToastMsg.emit('Hero image updated in draft.');
       }
-      try {
-        const iframe = document.querySelector('iframe') as HTMLIFrameElement;
-        if (iframe && iframe.contentWindow) {
-          iframe.contentWindow.location.hash = anchorId;
-        }
-      } catch (e) {
-        // Safe cross-origin fallback
-      }
-    }
+    };
+    reader.readAsDataURL(file);
   }
 
-  setServiceItemImage(idx: number, url: string) {
-    if (this.draft.home.servicesSection?.items?.[idx]) {
-      this.draft.home.servicesSection.items[idx].image = url;
-      this.onModelChange();
-      this.showToastMsg.emit('Updated service capability image.');
-    }
+  onUploadHomeServiceImage(event: Event, itemIndex: number) {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.draft.home.servicesSection.items[itemIndex].image = reader.result;
+        this.onModelChange();
+        this.showToastMsg.emit(`Capability #${itemIndex + 1} image uploaded.`);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  onUploadServicesPageItemImage(event: Event, itemIndex: number) {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.draft.services.servicesList[itemIndex].image = reader.result;
+        this.onModelChange();
+        this.showToastMsg.emit(`Service #${itemIndex + 1} image uploaded.`);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  onUploadPropertiesBannerImage(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.draft.properties.ctaBanner.bgImage = reader.result;
+        this.onModelChange();
+        this.showToastMsg.emit('CTA banner image uploaded.');
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  onUploadAboutBoardImage(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.draft.about.boardCard.image = reader.result;
+        this.onModelChange();
+        this.showToastMsg.emit('Board card image uploaded.');
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  addHeroBadge() {
+    if (!this.activeHero.badges) this.activeHero.badges = [];
+    this.activeHero.badges.push('New Highlight');
+    this.onModelChange();
+  }
+
+  removeHeroBadge(idx: number) {
+    this.activeHero.badges?.splice(idx, 1);
+    this.onModelChange();
   }
 
   addHomeTestimonial() {
@@ -2295,46 +1680,73 @@ export class AdminCmsComponent {
   }
 
   removeHomeTestimonial(idx: number) {
-    if (confirm('Are you sure you want to remove this client review?')) {
+    if (confirm('Remove this client review?')) {
       this.draft.home.testimonialsSection.items.splice(idx, 1);
       this.onModelChange();
       this.showToastMsg.emit('Removed testimonial review.');
     }
   }
 
-  openLivePageInNewTab() {
-    if (typeof window !== 'undefined') {
-      window.open(this.activePageTab.route, '_blank');
+  addServiceProcessStep(serviceIdx: number) {
+    const service = this.draft.services.servicesList[serviceIdx];
+    if (service) {
+      if (!service.process) service.process = [];
+      const phaseNum =
+        ['Phase I', 'Phase II', 'Phase III', 'Phase IV', 'Phase V', 'Phase VI'][
+        service.process.length
+        ] || `Phase ${service.process.length + 1}`;
+      service.process.push({
+        step: phaseNum,
+        title: 'New Phase',
+        desc: 'Phase execution and quality delivery details.'
+      });
+      this.onModelChange();
+      this.showToastMsg.emit(`Added ${phaseNum} to ${service.title}.`);
     }
   }
 
-  saveAndPublish() {
-    const page = this.selectedPage();
-    this.cmsService.updatePage(page, this.draft[page]);
-    this.previewNonce.set(Date.now());
-
-    this.logAction.emit({
-      action: 'Page Content Published',
-      target: `CMS: ${this.activePageTab.name} (${this.activePageTab.route}) updated & published.`
-    });
-
-    this.showToastMsg.emit(`Published changes to "${this.activePageTab.name}" successfully!`);
+  removeServiceProcessStep(serviceIdx: number, pIdx: number) {
+    const service = this.draft.services.servicesList[serviceIdx];
+    if (service?.process) {
+      service.process.splice(pIdx, 1);
+      this.onModelChange();
+      this.showToastMsg.emit('Removed phase step.');
+    }
   }
 
-  resetCurrentPage() {
-    const page = this.selectedPage();
-    if (confirm(`Are you sure you want to restore "${this.activePageTab.name}" back to corporate defaults? Any unsaved edits will be discarded.`)) {
-      this.cmsService.resetPage(page);
-      this.draft[page] = JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT[page]));
-      this.ensureDraftIntegrity();
-      this.previewNonce.set(Date.now());
+  addCoreValue() {
+    if (!this.draft.about.coreValues) this.draft.about.coreValues = [];
+    this.draft.about.coreValues.push({
+      title: 'New Core Value',
+      desc: 'Commitment to excellence and client satisfaction.'
+    });
+    this.onModelChange();
+    this.showToastMsg.emit('Added new core value.');
+  }
 
-      this.logAction.emit({
-        action: 'Page Content Reset',
-        target: `CMS: ${this.activePageTab.name} restored to default corporate values.`
-      });
+  removeCoreValue(idx: number) {
+    if (confirm('Remove this core value?')) {
+      this.draft.about.coreValues.splice(idx, 1);
+      this.onModelChange();
+      this.showToastMsg.emit('Removed core value.');
+    }
+  }
 
-      this.showToastMsg.emit(`Restored "${this.activePageTab.name}" to default settings.`);
+  addWhyChoose() {
+    if (!this.draft.about.whyChoose) this.draft.about.whyChoose = [];
+    this.draft.about.whyChoose.push({
+      title: 'New Value Proposition',
+      desc: 'Delivering exceptional real estate quality and long-term value.'
+    });
+    this.onModelChange();
+    this.showToastMsg.emit('Added new value proposition.');
+  }
+
+  removeWhyChoose(idx: number) {
+    if (confirm('Remove this pillar?')) {
+      this.draft.about.whyChoose.splice(idx, 1);
+      this.onModelChange();
+      this.showToastMsg.emit('Removed pillar.');
     }
   }
 
@@ -2372,7 +1784,9 @@ export class AdminCmsComponent {
       this.draft.services = JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT.services));
     }
     if (!this.draft.services.servicesList || this.draft.services.servicesList.length < 7) {
-      this.draft.services.servicesList = JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT.services.servicesList));
+      this.draft.services.servicesList = JSON.parse(
+        JSON.stringify(DEFAULT_CMS_CONTENT.services.servicesList)
+      );
     } else {
       const defaultServices = DEFAULT_CMS_CONTENT.services.servicesList;
       this.draft.services.servicesList.forEach((s, idx) => {
@@ -2380,83 +1794,13 @@ export class AdminCmsComponent {
           s.process = defaultServices[idx]?.process
             ? JSON.parse(JSON.stringify(defaultServices[idx].process))
             : [
-                { step: 'Phase I', title: 'Consultation & Discovery', desc: 'Initial scoping and needs assessment.' },
-                { step: 'Phase II', title: 'Strategy & Framework', desc: 'Developing the execution roadmap.' },
-                { step: 'Phase III', title: 'Operational Execution', desc: 'On-site execution with quality control.' },
-                { step: 'Phase IV', title: 'Delivery & Ongoing Care', desc: 'Commissioning and ongoing client satisfaction.' }
-              ];
+              { step: 'Phase I', title: 'Consultation & Discovery', desc: 'Initial scoping and needs assessment.' },
+              { step: 'Phase II', title: 'Strategy & Framework', desc: 'Developing the execution roadmap.' },
+              { step: 'Phase III', title: 'Operational Execution', desc: 'On-site execution with quality control.' },
+              { step: 'Phase IV', title: 'Delivery & Ongoing Care', desc: 'Commissioning and ongoing client satisfaction.' }
+            ];
         }
       });
-    }
-  }
-
-  addServiceProcessStep(serviceIdx: number) {
-    const service = this.draft.services.servicesList[serviceIdx];
-    if (service) {
-      if (!service.process) service.process = [];
-      const phaseNum = ['Phase I', 'Phase II', 'Phase III', 'Phase IV', 'Phase V', 'Phase VI'][service.process.length] || `Phase ${service.process.length + 1}`;
-      service.process.push({
-        step: phaseNum,
-        title: 'New Phase',
-        desc: 'Phase execution and quality delivery details.'
-      });
-      this.onModelChange();
-      this.showToastMsg.emit(`Added ${phaseNum} to ${service.title}.`);
-    }
-  }
-
-  removeServiceProcessStep(serviceIdx: number, pIdx: number) {
-    const service = this.draft.services.servicesList[serviceIdx];
-    if (service && service.process) {
-      service.process.splice(pIdx, 1);
-      this.onModelChange();
-      this.showToastMsg.emit('Removed phase step.');
-    }
-  }
-
-  resetServicesToDefault() {
-    this.draft.services.servicesList = JSON.parse(JSON.stringify(DEFAULT_CMS_CONTENT.services.servicesList));
-    this.onModelChange();
-    this.showToastMsg.emit('Reset all 7 services and Phase I–IV roadmaps to defaults.');
-  }
-
-  addCoreValue() {
-    if (!this.draft.about.coreValues) {
-      this.draft.about.coreValues = [];
-    }
-    this.draft.about.coreValues.push({
-      title: 'New Core Value',
-      desc: 'Commitment to excellence and client satisfaction.'
-    });
-    this.onModelChange();
-    this.showToastMsg.emit('Added new core value.');
-  }
-
-  removeCoreValue(idx: number) {
-    if (confirm('Are you sure you want to remove this core value?')) {
-      this.draft.about.coreValues.splice(idx, 1);
-      this.onModelChange();
-      this.showToastMsg.emit('Removed core value.');
-    }
-  }
-
-  addWhyChoose() {
-    if (!this.draft.about.whyChoose) {
-      this.draft.about.whyChoose = [];
-    }
-    this.draft.about.whyChoose.push({
-      title: 'New Value Proposition',
-      desc: 'Delivering exceptional real estate quality and long-term value.'
-    });
-    this.onModelChange();
-    this.showToastMsg.emit('Added new reason to choose Nigson.');
-  }
-
-  removeWhyChoose(idx: number) {
-    if (confirm('Are you sure you want to remove this pillar?')) {
-      this.draft.about.whyChoose.splice(idx, 1);
-      this.onModelChange();
-      this.showToastMsg.emit('Removed pillar.');
     }
   }
 }

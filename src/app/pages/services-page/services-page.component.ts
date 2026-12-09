@@ -10,29 +10,33 @@ import { CmsService } from '../../services/cms.service';
   standalone: true,
   imports: [CommonModule, SubpageHeroComponent],
   template: `
-    <div class="min-h-screen bg-white text-zinc-900 font-sans flex flex-col">
-      <app-subpage-hero
-        [kicker]="cms.hero.kicker"
-        [title]="cms.hero.title"
-        [highlight]="cms.hero.highlight"
-        [subtitle]="cms.hero.subtitle"
-        [breadcrumbs]="[{ label: 'Our Services' }]"
-        [bgImage]="cms.hero.bgImage"
-      >
-        <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-300 font-medium">
-          <span *ngFor="let b of cms.hero.badges" class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> {{ b }}
-          </span>
-        </div>
-      </app-subpage-hero>
+    <div class="min-h-dvh bg-white text-zinc-900 font-sans flex flex-col">
+      <div *ngIf="cmsService.isSectionVisible('services', 'hero')">
+        <app-subpage-hero
+          [kicker]="cms.hero.kicker"
+          [title]="cms.hero.title"
+          [highlight]="cms.hero.highlight"
+          [subtitle]="cms.hero.subtitle"
+          [breadcrumbs]="[{ label: 'Our Services' }]"
+          [bgImage]="cms.hero.bgImage"
+        >
+          <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-300 font-medium">
+            <span *ngFor="let b of cms.hero.badges" class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> {{ b }}
+            </span>
+          </div>
+        </app-subpage-hero>
+      </div>
 
-      <main class="flex-1 mx-auto max-w-7xl px-6 md:px-12 py-16 w-full">
-        <div class="space-y-24">
-          <section
-            *ngFor="let s of allServices; let i = index"
-            class="grid lg:grid-cols-12 gap-12 items-center"
-            [ngClass]="i % 2 === 1 ? 'lg:flex-row-reverse' : ''"
-          >
+      <main class="flex-1 mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-10 sm:py-16 w-full">
+        <div class="space-y-14 sm:space-y-24">
+          <ng-container *ngFor="let s of allServices; let i = index">
+            <section
+              *ngIf="cmsService.isSectionVisible('services', 'service-' + i)"
+              [attr.id]="'service-' + i"
+              class="grid lg:grid-cols-12 gap-12 items-center"
+              [ngClass]="i % 2 === 1 ? 'lg:flex-row-reverse' : ''"
+            >
             <!-- Image (5 cols) -->
             <div class="lg:col-span-5" [ngClass]="i % 2 === 1 ? 'lg:order-2' : ''">
               <div class="relative aspect-[4/3] rounded-3xl overflow-hidden bg-zinc-950 shadow-xl group">
@@ -80,6 +84,7 @@ import { CmsService } from '../../services/cms.service';
               </a>
             </div>
           </section>
+          </ng-container>
         </div>
       </main>
     </div>
