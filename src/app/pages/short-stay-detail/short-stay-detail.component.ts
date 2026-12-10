@@ -335,7 +335,11 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
               <span class="text-[0.68rem] font-bold uppercase tracking-wider text-red-500 block">Shortlet Concierge & Management Desk</span>
               <div class="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <strong class="text-white block font-serif text-sm">Nigson Properties Limited</strong>
+                  <img
+                    src="/assets/nigson-properties-brand.png"
+                    alt="Nigson Properties Limited"
+                    class="h-8 w-auto rounded bg-white/95 px-2 py-0.5 object-contain mb-2"
+                  />
                   <p class="mt-1 text-zinc-400">Plot 30B Block 110 Oladimeji Alo Street, Lekki Phase 1, Lagos</p>
                   <p class="text-zinc-500 mt-0.5">Hours: Open 9:00 AM - 5:00 PM (Monday - Friday)</p>
                 </div>

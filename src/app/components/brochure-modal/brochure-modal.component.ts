@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalService } from '../../services/modal.service';
 import { addLead, COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_PHONES, naira, Project } from '../../models/data';
+import { LogoComponent } from '../logo/logo.component';
 
 @Component({
   selector: 'app-brochure-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LogoComponent],
   template: `
     <div
       *ngIf="modalService.brochureOpen()"
@@ -29,6 +30,7 @@ import { addLead, COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_PHONES, naira, Project
         </button>
 
         <div class="mb-4">
+          <app-logo [isLight]="false" size="sm" class="inline-block mb-3"></app-logo>
           <div class="flex items-center gap-2 text-red-600 text-xs font-semibold uppercase tracking-widest">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
             Official Document Access

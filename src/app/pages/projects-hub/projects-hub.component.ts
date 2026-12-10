@@ -282,8 +282,6 @@ type StatusFilter = 'all' | 'completed' | 'ongoing';
                   <a
                     *ngIf="pr.driveLink"
                     [href]="pr.driveLink"
-                    target="_blank"
-                    rel="noopener noreferrer"
                     class="w-full sm:w-auto px-4 py-3.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer text-center border border-amber-300/60 flex items-center justify-center gap-1.5"
                     title="View client Google Drive media assets"
                   >

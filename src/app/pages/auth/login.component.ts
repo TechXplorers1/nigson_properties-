@@ -41,6 +41,9 @@ import { LogoComponent } from '../../components/logo/logo.component';
       <div class="lg:col-span-7 flex items-center justify-center p-5 sm:p-10 lg:p-16">
         <div class="max-w-md w-full space-y-8">
           <div>
+            <a routerLink="/" class="lg:hidden inline-block mb-5 cursor-pointer" aria-label="Nigson Properties Limited">
+              <app-logo [isLight]="false" size="md"></app-logo>
+            </a>
             <div class="flex items-center justify-between">
               <a routerLink="/" class="text-xs font-semibold text-zinc-400 hover:text-red-600 transition-colors">
                 ← Back to Home

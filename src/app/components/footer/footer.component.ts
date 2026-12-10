@@ -15,10 +15,12 @@ import { WHATSAPP, waLink } from '../../models/data';
         <div class="grid gap-8 sm:gap-10 md:gap-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 pb-12 sm:pb-16 border-b border-white/10">
           <!-- Brand Col -->
           <div>
-            <a routerLink="/" class="cursor-pointer" aria-label="Nigson Properties Limited">
+            <a routerLink="/" class="cursor-pointer inline-block" aria-label="Nigson Properties Limited">
               <app-logo [isLight]="true" size="lg"></app-logo>
             </a>
-            <p class="mt-6 font-serif text-2xl text-white font-normal">Nigson Properties Limited</p>
+            <p class="mt-5 text-[0.7rem] font-semibold uppercase tracking-[0.22em] text-zinc-400">
+              Architectural Luxury &amp; Master Developments
+            </p>
             <p class="mt-2 text-xs leading-relaxed text-zinc-400">
               Incorporated under the Companies and Allied Matters Act (CAMA 2020), Federal Republic of Nigeria. RC 1894231.
             </p>

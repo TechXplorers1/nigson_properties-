@@ -2,18 +2,24 @@ import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { LogoComponent } from '../../components/logo/logo.component';
 
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, RouterLink, FormsModule, LogoComponent],
   template: `
     <div class="min-h-dvh flex items-center justify-center p-4 sm:p-6 bg-[#0B0C10] text-white font-sans">
       <div class="max-w-md w-full bg-[#16171F] border border-white/10 rounded-2xl p-6 sm:p-10 shadow-2xl space-y-6">
         <div>
-          <a routerLink="/login" class="text-xs font-semibold text-zinc-400 hover:text-red-500 transition-colors">
-            ← Back to Sign In
+          <a routerLink="/" class="inline-block mb-5 cursor-pointer" aria-label="Nigson Properties Limited">
+            <app-logo [isLight]="true" size="md"></app-logo>
           </a>
+          <div class="block">
+            <a routerLink="/login" class="text-xs font-semibold text-zinc-400 hover:text-red-500 transition-colors">
+              ← Back to Sign In
+            </a>
+          </div>
           <h1 class="font-serif text-3xl font-medium text-white mt-4">Reset Password</h1>
           <p class="text-xs text-zinc-400 mt-1">Enter your email and we'll send a secure password reset link.</p>
         </div>

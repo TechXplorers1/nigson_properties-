@@ -204,7 +204,7 @@ import { CmsService } from '../../services/cms.service';
           <div class="grid md:grid-cols-3 gap-6">
             <div class="rounded-2xl border border-zinc-200 bg-zinc-50 p-6 flex flex-col items-center justify-between text-center gap-4">
               <div class="h-28 w-full flex items-center justify-center bg-white rounded-xl border border-zinc-100 p-4">
-                <img src="/assets/nigson-properties-logo.png" alt="Nigson Properties Official Transparent Logo" class="max-h-full max-w-full object-contain" />
+                <img src="/assets/nigson-properties-brand.png" alt="Nigson Properties Official Transparent Logo" class="max-h-full max-w-full object-contain" />
               </div>
               <div>
                 <p class="text-sm font-bold text-zinc-950">Nigson Properties Logo (PNG)</p>

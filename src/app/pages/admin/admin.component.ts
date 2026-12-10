@@ -500,7 +500,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                     </span>
                   </div>
                   <h4 class="font-serif text-lg font-bold text-zinc-950 leading-tight">
-                    <a [routerLink]="['/properties', p.id]" target="_blank" class="hover:text-red-600 transition-colors">{{ p.title }}</a>
+                    <a [routerLink]="['/properties', p.id]" class="hover:text-red-600 transition-colors">{{ p.title }}</a>
                   </h4>
                   <p class="text-xs text-zinc-500 mt-1">{{ p.address || p.location }} · {{ p.beds }} Beds · {{ p.size }} sqm</p>
                   <p class="font-sans font-bold text-base text-red-600 mt-2.5 tabular-nums">{{ naira(p.price) }}</p>
@@ -522,8 +522,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                     >
                       Edit
                     </button>
-                    <a [routerLink]="['/properties', p.id]" target="_blank" class="text-xs text-zinc-500 hover:text-zinc-950 font-semibold">
-                      View ↗
+                    <a [routerLink]="['/properties', p.id]" class="text-xs text-zinc-500 hover:text-zinc-950 font-semibold">
+                      View →
                     </a>
                     <button (click)="deleteProp(p.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer">
                       Delete
@@ -620,7 +620,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 <div class="flex items-start justify-between gap-3">
                   <div>
                     <h3 class="font-serif text-xl font-bold text-zinc-950">
-                      <a [routerLink]="['/projects', pr.id]" target="_blank" class="hover:text-red-600 transition-colors">{{ pr.name }}</a>
+                      <a [routerLink]="['/projects', pr.id]" class="hover:text-red-600 transition-colors">{{ pr.name }}</a>
                     </h3>
                     <p class="text-xs text-zinc-500 mt-0.5">{{ pr.location }} · {{ pr.units }}</p>
                   </div>
@@ -646,8 +646,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                     >
                       Edit
                     </button>
-                    <a [routerLink]="['/projects', pr.id]" target="_blank" class="text-zinc-600 hover:text-zinc-950 font-semibold">
-                      Live Project ↗
+                    <a [routerLink]="['/projects', pr.id]" class="text-zinc-600 hover:text-zinc-950 font-semibold">
+                      Live Project →
                     </a>
                     <button (click)="deleteProject(pr.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer">
                       Delete
@@ -796,7 +796,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                     <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                       <div class="min-w-0 flex-1">
                         <h3 class="font-serif text-xl font-bold text-zinc-950 hover:text-red-600 transition-colors leading-snug">
-                          <a [routerLink]="['/short-stay', st.id]" target="_blank">{{ st.name }}</a>
+                          <a [routerLink]="['/short-stay', st.id]">{{ st.name }}</a>
                         </h3>
                         <p class="text-xs text-zinc-500 mt-1">{{ st.beds }} Beds · {{ st.baths }} Baths · Max {{ st.maxGuests }} Guests</p>
                       </div>
@@ -816,8 +816,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       >
                         Edit
                       </button>
-                      <a [routerLink]="['/short-stay', st.id]" target="_blank" class="text-zinc-600 hover:text-zinc-950 font-semibold whitespace-nowrap">
-                        Live Suite Page ↗
+                      <a [routerLink]="['/short-stay', st.id]" class="text-zinc-600 hover:text-zinc-950 font-semibold whitespace-nowrap">
+                        Live Suite Page →
                       </a>
                       <button (click)="deleteSuite(st.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer whitespace-nowrap">
                         Delete

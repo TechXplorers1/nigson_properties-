@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalService } from '../../services/modal.service';
 import { properties, Property, addLead } from '../../models/data';
+import { LogoComponent } from '../logo/logo.component';
 
 @Component({
   selector: 'app-inspection-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LogoComponent],
   template: `
     <div
       *ngIf="modalService.inspectionOpen()"
@@ -31,6 +32,7 @@ import { properties, Property, addLead } from '../../models/data';
 
         <!-- Header -->
         <div class="mb-6">
+          <app-logo [isLight]="false" size="sm" class="inline-block mb-3"></app-logo>
           <p class="kicker">Private Viewing</p>
           <h2 class="font-serif text-3xl font-medium text-zinc-950 mt-1">Schedule an Inspection</h2>
           <p class="text-xs text-zinc-500 mt-1">Choose a residence and a preferred date. Our concierge desk handles the rest.</p>

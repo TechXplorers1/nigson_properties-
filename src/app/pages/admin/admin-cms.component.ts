@@ -191,6 +191,12 @@ export interface CmsPageTab {
             </svg>
           </button>
 
+          <img
+            src="/assets/nigson-properties-brand.png"
+            alt="Nigson Properties"
+            class="hidden sm:block h-7 w-auto object-contain shrink-0"
+          />
+
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h2 class="text-sm font-bold text-zinc-950 truncate font-sans">{{ activePageTab.name }}</h2>
