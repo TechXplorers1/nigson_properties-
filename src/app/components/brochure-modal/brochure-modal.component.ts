@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalService } from '../../services/modal.service';
+import { addLead, COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_PHONES, naira, Project } from '../../models/data';
 
 @Component({
   selector: 'app-brochure-modal',
@@ -18,7 +19,7 @@ import { ModalService } from '../../services/modal.service';
         (click)="$event.stopPropagation()"
       >
         <button
-          (click)="modalService.closeBrochure()"
+          (click)="closeModal()"
           class="absolute top-3 right-3 text-zinc-400 hover:text-zinc-800 transition-colors p-2 min-w-[44px] min-h-[44px] flex items-center justify-center"
           aria-label="Close dialog"
         >
@@ -46,14 +47,24 @@ import { ModalService } from '../../services/modal.service';
             Dossier Dispatched Successfully
           </p>
           <p class="text-xs mt-1 text-emerald-800 leading-relaxed">
-            A copy has also been sent to {{ email }}.
+            Your request has been logged for our Private Advisory Desk and sent to {{ submittedEmail() }}.
           </p>
-          <button
-            (click)="downloaded.set(false); modalService.closeBrochure()"
-            class="mt-3 px-4 py-2 bg-emerald-700 text-white text-xs font-semibold uppercase tracking-wider rounded"
-          >
-            Close
-          </button>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              (click)="triggerDossierDownload(lastProject())"
+              class="px-4 py-2 bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold uppercase tracking-wider rounded cursor-pointer"
+            >
+              Download Summary
+            </button>
+            <button
+              type="button"
+              (click)="closeModal()"
+              class="px-4 py-2 bg-emerald-700 text-white text-xs font-semibold uppercase tracking-wider rounded cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
         </div>
 
         <form *ngIf="!downloaded()" (ngSubmit)="handleDownload()" class="space-y-4 text-sm">
@@ -125,6 +136,8 @@ export class BrochureModalComponent {
   phone = '';
   isBusy = signal(false);
   downloaded = signal(false);
+  submittedEmail = signal('');
+  lastProject = signal<Project | null>(null);
 
   getTitle(): string {
     const p = this.modalService.selectedProject();
@@ -133,17 +146,83 @@ export class BrochureModalComponent {
 
   closeOnBackdrop(event: MouseEvent) {
     if (event.target === event.currentTarget) {
-      this.modalService.closeBrochure();
+      this.closeModal();
     }
   }
 
+  closeModal() {
+    this.downloaded.set(false);
+    this.isBusy.set(false);
+    this.modalService.closeBrochure();
+  }
+
   handleDownload() {
-    if (!this.name || !this.email) return;
+    if (!this.name.trim() || !this.email.trim()) return;
+    const project = this.modalService.selectedProject();
+    const clientName = this.name.trim();
+    const clientEmail = this.email.trim();
+    const clientPhone = this.phone.trim() || `+${COMPANY_PHONES[0]}`;
+    const startingPrice = project?.phases?.[0]?.priceFrom;
+
     this.isBusy.set(true);
+    this.lastProject.set(project);
+    this.submittedEmail.set(clientEmail);
+
+    addLead({
+      type: 'Sales Lead',
+      name: clientName,
+      email: clientEmail,
+      phone: clientPhone,
+      property: this.getTitle(),
+      location: project?.location,
+      budget: startingPrice ? `From ${naira(startingPrice)}` : undefined,
+      status: 'New',
+      source: 'Project Dossier Request',
+      notes: `Requested official architectural floorplans, certified survey plans, and milestone payment schedule for ${this.getTitle()}.`
+    });
 
     setTimeout(() => {
+      this.triggerDossierDownload(project);
       this.isBusy.set(false);
       this.downloaded.set(true);
-    }, 1000);
+      this.name = '';
+      this.email = '';
+      this.phone = '';
+    }, 600);
+  }
+
+  triggerDossierDownload(project: Project | null) {
+    if (typeof window === 'undefined') return;
+    const title = project ? project.name : 'Nigson Master Investment Portfolio';
+    const lines = [
+      `NIGSON PROPERTIES LIMITED — OFFICIAL ARCHITECTURAL DOSSIER`,
+      `=============================================================`,
+      `Project: ${title}`,
+      project ? `Location: ${project.location}` : `Coverage: Lekki, Ikoyi & Banana Island, Lagos`,
+      project ? `Status: ${project.status} (${project.progress}% Complete) · ${project.handover}` : '',
+      project ? `Scale: ${project.landArea} · ${project.units}` : '',
+      project ? `Projected ROI: +${project.roi}% p.a.` : '',
+      '',
+      project ? `OVERVIEW:\n${project.description}` : '',
+      project?.features?.length ? `\nKEY SPECIFICATIONS:\n- ${project.features.join('\n- ')}` : '',
+      project?.phases?.length
+        ? `\nALLOCATION PHASES:\n${project.phases.map(ph => `- ${ph.name} (${ph.status} · ${ph.units} · From ${naira(ph.priceFrom)})`).join('\n')}`
+        : '',
+      '',
+      `PRIVATE ADVISORY DESK`,
+      `Address: ${COMPANY_ADDRESS}`,
+      `Email: ${COMPANY_EMAIL}`,
+      `Phone / WhatsApp: ${COMPANY_PHONES.join(' / ')}`
+    ].filter(Boolean);
+
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(project?.slug || 'nigson-investment-dossier').toLowerCase()}-dossier.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 }

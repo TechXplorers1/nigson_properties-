@@ -354,6 +354,17 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
               <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-500 block">Digital Reservation</span>
               <h3 class="font-serif text-2xl font-medium text-white mt-1">Book Your Stay</h3>
 
+              @if (suite()!.blockedDates && suite()!.blockedDates!.length > 0) {
+                <div class="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 space-y-1">
+                  <span class="font-bold uppercase tracking-wider text-amber-400 block">Unavailable / Blocked Dates</span>
+                  @for (b of suite()!.blockedDates!; track b.id) {
+                    <p class="text-amber-100/90">
+                      {{ b.startDate }} → {{ b.endDate }}@if (b.reason) { · {{ b.reason }}}
+                    </p>
+                  }
+                </div>
+              }
+
               <div class="mt-6 space-y-4 text-xs">
                 <!-- Nights Control -->
                 <div>

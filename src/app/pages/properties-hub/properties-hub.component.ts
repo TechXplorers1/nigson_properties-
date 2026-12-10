@@ -384,8 +384,13 @@ export class PropertiesHubComponent {
   viewMode = signal<'grid' | 'list'>('grid');
   cardPhotoIndex = signal<Record<string, number>>({});
 
-  categories = ['All', 'Smart Terraces', 'Luxury Villas'];
-  locations = ['Lekki (Ologolo)', 'Lekki (Aro-Ologolo)', 'Lekki (Osapa)', 'Banana Island'];
+  get categories(): string[] {
+    return ['All', ...Array.from(new Set(this.allProperties.map(p => p.category)))];
+  }
+
+  get locations(): string[] {
+    return Array.from(new Set(this.allProperties.map(p => p.location).filter(Boolean)));
+  }
 
   naira = naira;
   waLink = waLink;

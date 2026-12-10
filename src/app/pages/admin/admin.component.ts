@@ -7,7 +7,7 @@ import { LogoComponent } from '../../components/logo/logo.component';
 import {
   properties, Property, Category,
   projects, Project,
-  suites, Suite,
+  suites, Suite, BlockedDateRange,
   leads, Lead, LeadType, LeadStatus,
   naira, waLink,
   persistProperties, persistProjects, persistSuites, persistLeads,
@@ -515,6 +515,13 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                     {{ p.status }}
                   </button>
                   <div class="flex items-center gap-3">
+                    <button
+                      type="button"
+                      (click)="editProperty(p)"
+                      class="text-xs text-zinc-700 hover:text-zinc-950 font-semibold cursor-pointer"
+                    >
+                      Edit
+                    </button>
                     <a [routerLink]="['/properties', p.id]" target="_blank" class="text-xs text-zinc-500 hover:text-zinc-950 font-semibold">
                       View ↗
                     </a>
@@ -556,12 +563,50 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
             </div>
 
+            <!-- Search and Filter Bar -->
+            <div class="flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center bg-white p-4 rounded-xl border border-zinc-200">
+              <div class="flex-1 lg:max-w-md relative">
+                <input
+                  type="text"
+                  [ngModel]="projSearch()"
+                  (ngModelChange)="projSearch.set($event)"
+                  placeholder="Search project by name, location, category, or units..."
+                  class="w-full pl-9 pr-4 py-2 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600"
+                />
+                <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  *ngFor="let st of ['All', 'Under Construction', 'Completed']"
+                  (click)="selectedProjStatus.set(st)"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                  [ngClass]="selectedProjStatus() === st ? 'bg-zinc-950 text-white shadow-sm' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+                >
+                  {{ st }}
+                </button>
+                <span *ngIf="projCategories.length > 2" class="text-zinc-300 px-1">|</span>
+                <button
+                  type="button"
+                  *ngFor="let cat of projCategories"
+                  (click)="selectedProjCategory.set(cat)"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                  [ngClass]="selectedProjCategory() === cat ? 'bg-red-600 text-white shadow-sm' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+                >
+                  {{ cat === 'All' ? 'All Categories' : cat }}
+                </button>
+              </div>
+            </div>
+
             <div class="grid md:grid-cols-2 gap-6">
-              <div *ngFor="let pr of allProjects" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4 hover:shadow-md transition-shadow">
+              <div *ngFor="let pr of filteredProjects()" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4 hover:shadow-md transition-shadow">
                 <div class="aspect-[16/9] rounded-xl overflow-hidden bg-zinc-950 relative">
                   <img [src]="pr.image" [alt]="pr.name" class="w-full h-full object-cover" />
                   <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[0.68rem] font-bold uppercase tracking-wider shadow-sm"
-                    [ngClass]="pr.status && pr.status.includes('Completed') ? 'bg-emerald-600 text-white' : (pr.status === 'Shortlet' ? 'bg-amber-500 text-white' : 'bg-red-600 text-white')">
+                    [ngClass]="isProjectCompleted(pr) ? 'bg-emerald-600 text-white' : (pr.status === 'Shortlet' ? 'bg-amber-500 text-white' : 'bg-red-600 text-white')">
                     {{ pr.status || (pr.progress === 100 ? 'Completed' : 'Under Construction') }}
                   </span>
                   <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-sm">
@@ -591,9 +636,16 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   </div>
                 </div>
 
-                <div class="pt-3 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-600">
+                <div class="pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
                   <span>Target: <strong class="text-zinc-900">{{ pr.handover }}</strong></span>
                   <div class="flex items-center gap-3">
+                    <button
+                      type="button"
+                      (click)="editProject(pr)"
+                      class="text-xs text-zinc-700 hover:text-zinc-950 font-semibold cursor-pointer"
+                    >
+                      Edit
+                    </button>
                     <a [routerLink]="['/projects', pr.id]" target="_blank" class="text-zinc-600 hover:text-zinc-950 font-semibold">
                       Live Project ↗
                     </a>
@@ -604,6 +656,17 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 </div>
               </div>
             </div>
+
+            <div *ngIf="filteredProjects().length === 0" class="p-12 text-center bg-white rounded-2xl border border-zinc-200 text-zinc-400">
+              <p class="font-serif text-lg text-zinc-800">No project developments match your current filters</p>
+              <button
+                type="button"
+                (click)="resetProjectFilters()"
+                class="mt-2 text-xs text-red-600 hover:underline font-bold cursor-pointer"
+              >
+                Clear Filters
+              </button>
+            </div>
           </div>
 
           <!-- MODULE 4: SHORT-STAY BOOKINGS -->
@@ -612,13 +675,18 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               <div>
                 <span class="text-xs font-bold uppercase tracking-widest text-red-600">Hospitality & Concierge</span>
                 <h2 class="font-serif text-3xl font-bold text-zinc-950 mt-1">Short-Stay Bookings</h2>
-                <p class="text-xs text-zinc-500">Manage serviced duplexes, turnover schedules, and guest check-ins.</p>
+                <p class="text-xs text-zinc-500">Manage serviced suites, active reservations, guest check-ins, caution deposits, and blackout dates.</p>
               </div>
-              <div class="flex items-center gap-3">
-                <span class="px-3 py-1 bg-zinc-950 text-white text-xs font-bold rounded-lg">
-                  {{ allSuites.length }} Managed Suites
-                </span>
+              <div class="flex flex-wrap items-center gap-2.5">
                 <button
+                  type="button"
+                  (click)="openLogLeadModal('Booking Details')"
+                  class="px-4 py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-colors cursor-pointer"
+                >
+                  + Walk-In Booking
+                </button>
+                <button
+                  type="button"
                   (click)="addSuite()"
                   class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-colors cursor-pointer flex items-center gap-1.5"
                 >
@@ -628,45 +696,356 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
             </div>
 
-            <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
-              <div *ngFor="let st of allSuites" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
-                <div class="space-y-4">
-                  <div class="aspect-[16/9] rounded-xl overflow-hidden bg-zinc-950 relative">
-                    <img [src]="st.image" [alt]="st.name" class="w-full h-full object-cover" />
-                    <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-sm">
-                      94.2% Occupancy
-                    </span>
-                    <span class="absolute bottom-3 left-3 px-2.5 py-0.5 rounded text-[0.65rem] font-bold bg-black/75 backdrop-blur text-white uppercase tracking-wider border border-white/10">
-                      {{ st.location }}
-                    </span>
+            <!-- Operational Stats Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Managed Suites</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">{{ allSuites.length }} Suites</p>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">Avg. {{ getAvgSuiteRate() }} / night</span>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 block">Checked-In Guests</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-emerald-700 mt-1 tabular-nums">{{ getCheckedInCount() }} Active</p>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">{{ getAwaitingArrivalCount() }} Awaiting Arrival</span>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 block">Caution Deposits</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">{{ getHeldDepositsCount() }} Held</p>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">Refundable post-inspection</span>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-zinc-200 shadow-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600 block">Date Blocks</span>
+                <p class="font-sans font-bold text-lg sm:text-xl text-zinc-950 mt-1 tabular-nums">{{ getAllBlockedDateRows().length }} Ranges</p>
+                <span class="text-[11px] text-zinc-500 mt-0.5 block">Maintenance & Owner Holds</span>
+              </div>
+            </div>
+
+            <!-- Sub-Tabs Navigation -->
+            <div class="bg-white p-1.5 rounded-2xl border border-zinc-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-1 max-w-2xl">
+              <button
+                type="button"
+                (click)="shortStaySubTab.set('suites')"
+                class="py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+                [ngClass]="shortStaySubTab() === 'suites' ? 'bg-zinc-900 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50'"
+              >
+                <span>Managed Suites ({{ allSuites.length }})</span>
+              </button>
+              <button
+                type="button"
+                (click)="shortStaySubTab.set('bookings')"
+                class="py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+                [ngClass]="shortStaySubTab() === 'bookings' ? 'bg-zinc-900 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50'"
+              >
+                <span>Reservations &amp; Check-Ins ({{ getShortStayBookings().length }})</span>
+              </button>
+              <button
+                type="button"
+                (click)="shortStaySubTab.set('blackouts')"
+                class="py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+                [ngClass]="shortStaySubTab() === 'blackouts' ? 'bg-zinc-900 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50'"
+              >
+                <span>Blocked Dates ({{ getAllBlockedDateRows().length }})</span>
+              </button>
+            </div>
+
+            <!-- SUB-TAB 1: MANAGED SUITES -->
+            <div *ngIf="shortStaySubTab() === 'suites'" class="space-y-6">
+              <!-- Search & Location Filters -->
+              <div class="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center bg-white p-4 rounded-xl border border-zinc-200">
+                <div class="flex-1 max-w-md relative">
+                  <input
+                    type="text"
+                    [ngModel]="suiteSearch()"
+                    (ngModelChange)="suiteSearch.set($event)"
+                    placeholder="Search suite by name, district, or street..."
+                    class="w-full pl-9 pr-4 py-2 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600"
+                  />
+                  <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                  </svg>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    *ngFor="let loc of suiteLocations"
+                    (click)="selectedSuiteLocation.set(loc)"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                    [ngClass]="selectedSuiteLocation() === loc ? 'bg-zinc-950 text-white shadow-sm' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+                  >
+                    {{ loc }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                <div *ngFor="let st of filteredSuites()" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
+                  <div class="space-y-4">
+                    <div class="aspect-[16/9] rounded-xl overflow-hidden bg-zinc-950 relative">
+                      <img [src]="st.image" [alt]="st.name" class="w-full h-full object-cover" />
+                      <span
+                        class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold text-white shadow-sm"
+                        [ngClass]="getSuiteBadgeClass(st)"
+                      >
+                        {{ getSuiteAvailabilityBadge(st) }}
+                      </span>
+                      <span class="absolute bottom-3 left-3 px-2.5 py-0.5 rounded text-[0.65rem] font-bold bg-black/75 backdrop-blur text-white uppercase tracking-wider border border-white/10">
+                        {{ st.location }}
+                      </span>
+                    </div>
+
+                    <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                      <div class="min-w-0 flex-1">
+                        <h3 class="font-serif text-xl font-bold text-zinc-950 hover:text-red-600 transition-colors leading-snug">
+                          <a [routerLink]="['/short-stay', st.id]" target="_blank">{{ st.name }}</a>
+                        </h3>
+                        <p class="text-xs text-zinc-500 mt-1">{{ st.beds }} Beds · {{ st.baths }} Baths · Max {{ st.maxGuests }} Guests</p>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <p class="font-sans font-bold text-lg text-red-600 tabular-nums whitespace-nowrap">{{ naira(st.rate) }}</p>
+                        <span class="text-[0.65rem] text-zinc-400 uppercase tracking-wider block">Per Night</span>
+                      </div>
+                    </div>
                   </div>
 
-                  <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-                    <div class="min-w-0 flex-1">
-                      <h3 class="font-serif text-xl font-bold text-zinc-950 hover:text-red-600 transition-colors leading-snug">
-                        <a [routerLink]="['/short-stay', st.id]" target="_blank">{{ st.name }}</a>
-                      </h3>
-                      <p class="text-xs text-zinc-500 mt-1">{{ st.beds }} Beds · {{ st.baths }} Baths · Max {{ st.maxGuests }} Guests</p>
+                  <div class="pt-3.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
+                    <div class="flex items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        (click)="editSuite(st)"
+                        class="text-xs text-zinc-700 hover:text-zinc-950 font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        Edit
+                      </button>
+                      <a [routerLink]="['/short-stay', st.id]" target="_blank" class="text-zinc-600 hover:text-zinc-950 font-semibold whitespace-nowrap">
+                        Live Suite Page ↗
+                      </a>
+                      <button (click)="deleteSuite(st.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer whitespace-nowrap">
+                        Delete
+                      </button>
                     </div>
-                    <div class="text-right shrink-0">
-                      <p class="font-sans font-bold text-lg text-red-600 tabular-nums whitespace-nowrap">{{ naira(st.rate) }}</p>
-                      <span class="text-[0.65rem] text-zinc-400 uppercase tracking-wider block">Per Night</span>
-                    </div>
+                    <a [href]="waLink('Hello, inquiring about Short-Stay concierge calendar for ' + st.name)" target="_blank" class="text-red-600 hover:underline font-bold whitespace-nowrap shrink-0">
+                      Concierge Line →
+                    </a>
                   </div>
                 </div>
+              </div>
 
-                <div class="pt-3.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
-                  <div class="flex items-center gap-3 shrink-0">
-                    <a [routerLink]="['/short-stay', st.id]" target="_blank" class="text-zinc-600 hover:text-zinc-950 font-semibold whitespace-nowrap">
-                      Live Suite Page ↗
-                    </a>
-                    <button (click)="deleteSuite(st.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer whitespace-nowrap">
-                      Delete
+              <div *ngIf="filteredSuites().length === 0" class="p-12 text-center bg-white rounded-2xl border border-zinc-200 text-zinc-400">
+                <p class="font-serif text-lg text-zinc-800">No short-stay suites match "{{ suiteSearch() }}"</p>
+                <button
+                  type="button"
+                  (click)="suiteSearch.set(''); selectedSuiteLocation.set('All')"
+                  class="mt-2 text-xs text-red-600 hover:underline font-bold cursor-pointer"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 2: RESERVATIONS & CHECK-INS -->
+            <div *ngIf="shortStaySubTab() === 'bookings'" class="space-y-4">
+              <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-sm flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+                <div class="relative flex-1 max-w-md">
+                  <input
+                    type="text"
+                    [ngModel]="bookingSearch()"
+                    (ngModelChange)="bookingSearch.set($event)"
+                    placeholder="Search guest, suite name, phone, or dates..."
+                    class="w-full pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-zinc-50 focus:bg-white"
+                  />
+                  <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                  </svg>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select
+                    [ngModel]="bookingCheckInFilter()"
+                    (ngModelChange)="bookingCheckInFilter.set($event)"
+                    class="px-3 py-2 border border-zinc-200 rounded-xl text-xs font-semibold bg-white text-zinc-700 outline-none focus:border-red-600 cursor-pointer"
+                  >
+                    <option value="All">All Check-In States</option>
+                    <option value="Awaiting Arrival">Awaiting Arrival</option>
+                    <option value="Checked In">Checked In</option>
+                    <option value="Checked Out">Checked Out</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                <div tabindex="0" role="region" aria-label="Short-stay reservations table" class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-zinc-50 text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 border-b border-zinc-200">
+                      <tr>
+                        <th class="py-3.5 px-5">Guest</th>
+                        <th class="py-3.5 px-5">Suite &amp; Window</th>
+                        <th class="py-3.5 px-5">Total Value</th>
+                        <th class="py-3.5 px-5">Check-In Status</th>
+                        <th class="py-3.5 px-5">Caution Deposit</th>
+                        <th class="py-3.5 px-5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100">
+                      <tr *ngFor="let bk of filteredBookings()" class="hover:bg-zinc-50/70 transition-colors">
+                        <td class="py-4 px-5">
+                          <p class="font-bold text-zinc-950 text-sm">{{ bk.name }}</p>
+                          <p class="text-[0.68rem] text-zinc-400 mt-0.5">{{ bk.phone }} · {{ bk.email }}</p>
+                        </td>
+                        <td class="py-4 px-5">
+                          <p class="font-semibold text-zinc-900">{{ bk.property || 'Executive Suite' }}</p>
+                          <p class="text-[0.68rem] text-emerald-700 font-medium mt-0.5">
+                            <span *ngIf="bk.checkIn">{{ bk.checkIn }} → {{ bk.checkOut }} · </span>
+                            {{ bk.nights || 1 }} Nights · {{ bk.guests || 1 }} Guests
+                          </p>
+                        </td>
+                        <td class="py-4 px-5 font-bold text-zinc-950 tabular-nums">
+                          {{ bk.budget || 'Pending Quote' }}
+                        </td>
+                        <td class="py-4 px-5">
+                          <select
+                            [ngModel]="getEffectiveCheckInStatus(bk)"
+                            (ngModelChange)="updateBookingCheckInStatus(bk, $event)"
+                            class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-zinc-200 bg-white outline-none focus:border-red-600 cursor-pointer"
+                          >
+                            <option value="Awaiting Arrival">Awaiting Arrival</option>
+                            <option value="Checked In">Checked In</option>
+                            <option value="Checked Out">Checked Out</option>
+                            <option value="Cancelled">Cancelled</option>
+                          </select>
+                        </td>
+                        <td class="py-4 px-5">
+                          <select
+                            [ngModel]="getEffectiveDepositStatus(bk)"
+                            (ngModelChange)="updateBookingDepositStatus(bk, $event)"
+                            class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-zinc-200 bg-white outline-none focus:border-red-600 cursor-pointer"
+                          >
+                            <option value="Pending">Pending</option>
+                            <option value="Held">Held</option>
+                            <option value="Refunded">Refunded</option>
+                            <option value="Deducted">Deducted</option>
+                          </select>
+                        </td>
+                        <td class="py-4 px-5 text-right">
+                          <div class="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              (click)="openViewLeadModal(bk)"
+                              class="px-2.5 py-1.5 border border-zinc-200 hover:bg-zinc-100 rounded-lg text-[0.68rem] font-semibold text-zinc-700 cursor-pointer"
+                            >
+                              Dossier
+                            </button>
+                            <a
+                              [href]="generateWhatsAppLink(bk)"
+                              target="_blank"
+                              class="px-2.5 py-1.5 bg-[#25D366] hover:bg-emerald-600 text-white font-bold text-[0.65rem] uppercase tracking-wider rounded-lg"
+                            >
+                              WhatsApp
+                            </a>
+                            <button
+                              type="button"
+                              (click)="deleteLead(bk.id)"
+                              class="text-xs text-red-600 hover:underline font-semibold cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      <tr *ngIf="filteredBookings().length === 0">
+                        <td colspan="6" class="py-12 px-6 text-center text-zinc-400">
+                          <p class="font-serif text-lg font-bold text-zinc-800">No Reservations Match Filters</p>
+                          <p class="text-xs text-zinc-500 mt-1">Log a walk-in booking or adjust the search/check-in status filter.</p>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 3: BLOCKED / MAINTENANCE DATES -->
+            <div *ngIf="shortStaySubTab() === 'blackouts'" class="grid lg:grid-cols-3 gap-6">
+              <form (ngSubmit)="addSuiteBlackout()" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4 text-xs">
+                <div>
+                  <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-600 block">Calendar Lock</span>
+                  <h3 class="font-serif text-lg font-bold text-zinc-950 mt-0.5">Block Suite Dates</h3>
+                </div>
+                <div>
+                  <label class="block font-bold text-zinc-700 uppercase tracking-wider text-[0.65rem] mb-1">Suite</label>
+                  <select
+                    name="blkSuite"
+                    [(ngModel)]="blackoutForm.suiteId"
+                    required
+                    class="w-full px-3 py-2.5 border border-zinc-200 rounded-xl bg-white outline-none focus:border-red-600"
+                  >
+                    <option *ngFor="let st of allSuites" [value]="st.id">{{ st.name }}</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold text-zinc-700 uppercase tracking-wider text-[0.65rem] mb-1">Start Date</label>
+                    <input
+                      type="date"
+                      name="blkStart"
+                      [(ngModel)]="blackoutForm.startDate"
+                      required
+                      class="w-full px-3 py-2 border border-zinc-200 rounded-xl outline-none focus:border-red-600"
+                    />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-zinc-700 uppercase tracking-wider text-[0.65rem] mb-1">End Date</label>
+                    <input
+                      type="date"
+                      name="blkEnd"
+                      [(ngModel)]="blackoutForm.endDate"
+                      required
+                      class="w-full px-3 py-2 border border-zinc-200 rounded-xl outline-none focus:border-red-600"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label class="block font-bold text-zinc-700 uppercase tracking-wider text-[0.65rem] mb-1">Reason / Note</label>
+                  <input
+                    type="text"
+                    name="blkReason"
+                    [(ngModel)]="blackoutForm.reason"
+                    placeholder="e.g. Owner Hold / HVAC Deep Maintenance"
+                    class="w-full px-3 py-2.5 border border-zinc-200 rounded-xl outline-none focus:border-red-600"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  class="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-colors"
+                >
+                  Apply Date Block
+                </button>
+              </form>
+
+              <div class="lg:col-span-2 bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+                  <div>
+                    <h3 class="font-serif text-lg font-bold text-zinc-950">Active Blackout Windows</h3>
+                    <p class="text-xs text-zinc-500">Shown on live suite pages so guests see unavailable windows before requesting.</p>
+                  </div>
+                </div>
+                <div *ngIf="getAllBlockedDateRows().length === 0" class="py-10 text-center text-xs text-zinc-400">
+                  No blackout windows configured. All suites show open availability.
+                </div>
+                <div class="divide-y divide-zinc-100">
+                  <div *ngFor="let row of getAllBlockedDateRows()" class="py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div>
+                      <p class="font-bold text-zinc-950">{{ row.suite.name }}</p>
+                      <p class="text-amber-700 font-semibold mt-0.5">{{ row.block.startDate }} → {{ row.block.endDate }}</p>
+                      <p *ngIf="row.block.reason" class="text-zinc-500 mt-0.5">{{ row.block.reason }}</p>
+                    </div>
+                    <button
+                      type="button"
+                      (click)="removeSuiteBlackout(row.suite, row.block.id)"
+                      class="px-3 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 rounded-lg font-bold cursor-pointer"
+                    >
+                      Remove Block
                     </button>
                   </div>
-                  <a [href]="waLink('Hello, inquiring about Short-Stay concierge calendar for ' + st.name)" target="_blank" class="text-red-600 hover:underline font-bold whitespace-nowrap shrink-0">
-                    Concierge Line →
-                  </a>
                 </div>
               </div>
             </div>
@@ -684,7 +1063,17 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 </p>
               </div>
 
-              <div class="flex items-center gap-2.5">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  (click)="exportLeadsCSV()"
+                  class="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                  </svg>
+                  <span>Export CSV</span>
+                </button>
                 <button
                   type="button"
                   (click)="openLogLeadModal()"
@@ -789,8 +1178,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 </button>
               </div>
 
-              <!-- Status Dropdown Filter -->
-              <div class="flex items-center gap-3">
+              <!-- Status & Advisor Filter -->
+              <div class="flex flex-wrap items-center gap-3">
                 <span class="text-xs text-zinc-400 font-semibold whitespace-nowrap">Status:</span>
                 <select
                   [ngModel]="leadStatusFilter()"
@@ -804,9 +1193,19 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   <option value="Closed">Closed ({{ getStatusCount('Closed') }})</option>
                 </select>
 
+                <select
+                  [ngModel]="leadAdvisorFilter()"
+                  (ngModelChange)="leadAdvisorFilter.set($event)"
+                  class="px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs font-semibold text-zinc-700 outline-none focus:border-red-600 focus:bg-white transition-all cursor-pointer"
+                >
+                  <option value="All">All Advisors</option>
+                  <option value="Unassigned">Unassigned</option>
+                  <option *ngFor="let u of allUsers" [value]="u.name">{{ u.name }}</option>
+                </select>
+
                 <!-- Reset Filters Button if applied -->
                 <button
-                  *ngIf="leadSearch() || leadStatusFilter() !== 'All' || selectedLeadCategory() !== 'All'"
+                  *ngIf="leadSearch() || leadStatusFilter() !== 'All' || selectedLeadCategory() !== 'All' || leadAdvisorFilter() !== 'All'"
                   (click)="resetLeadFilters()"
                   class="px-3 py-2 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                 >
@@ -872,6 +1271,12 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       <td class="py-4 px-6">
                         <p class="font-semibold text-zinc-900 leading-snug">{{ ld.property || 'General Portfolio Advisory' }}</p>
                         <p *ngIf="ld.location" class="text-[0.68rem] text-zinc-400 mt-0.5">{{ ld.location }}</p>
+                        <span
+                          class="inline-block mt-1 px-2 py-0.5 rounded text-[0.6rem] font-semibold"
+                          [ngClass]="ld.assignedAgent ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-500'"
+                        >
+                          Advisor: {{ ld.assignedAgent || 'Unassigned' }}
+                        </span>
                       </td>
 
                       <!-- 4. Budget / Financials -->
@@ -1486,7 +1891,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
           <div class="sticky top-0 bg-white/95 backdrop-blur-md px-6 py-5 border-b border-zinc-100 flex items-center justify-between z-10">
             <div>
               <span class="text-[0.68rem] font-bold uppercase tracking-widest text-red-600 block">Inventory Catalog</span>
-              <h3 class="font-serif text-2xl font-bold text-zinc-950">Add New Property</h3>
+              <h3 class="font-serif text-2xl font-bold text-zinc-950">{{ editingPropertyId() ? 'Edit Property Residence' : 'Add New Property' }}</h3>
             </div>
             <button
               (click)="closeAddPropertyModal()"
@@ -1856,7 +2261,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 class="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                <span>Publish Property</span>
+                <span>{{ editingPropertyId() ? 'Save Property Changes' : 'Publish Property' }}</span>
               </button>
             </div>
           </form>
@@ -1879,7 +2284,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
           <div class="sticky top-0 bg-white/95 backdrop-blur-md px-6 py-5 border-b border-zinc-100 flex items-center justify-between z-10">
             <div>
               <span class="text-[0.68rem] font-bold uppercase tracking-widest text-red-600 block">Masterplan Telemetry</span>
-              <h3 class="font-serif text-2xl font-bold text-zinc-950">Add Project Development</h3>
+              <h3 class="font-serif text-2xl font-bold text-zinc-950">{{ editingProjectId() ? 'Edit Project Development' : 'Add Project Development' }}</h3>
             </div>
             <button
               (click)="closeAddProjectModal()"
@@ -1922,8 +2327,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
             </div>
 
-            <!-- Row 2: Category & Location -->
-            <div class="grid sm:grid-cols-2 gap-4">
+            <!-- Row 2: Category, Status & Location -->
+            <div class="grid sm:grid-cols-3 gap-4">
               <div>
                 <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
                   Project Category <span class="text-red-600">*</span>
@@ -1934,8 +2339,27 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white cursor-pointer"
                 >
                   <option value="Master-Planned Community">Master-Planned Community</option>
+                  <option value="Construction">Construction</option>
                   <option value="High-Rise Waterfront Towers">High-Rise Waterfront Towers</option>
                   <option value="Luxury Coastal Enclave">Luxury Coastal Enclave</option>
+                  <option value="Property Management">Property Management</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
+                  Development Status
+                </label>
+                <select
+                  name="projStatus"
+                  [(ngModel)]="projectForm.status"
+                  class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white cursor-pointer"
+                >
+                  <option value="Under Construction">Under Construction</option>
+                  <option value="Ongoing">Ongoing</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Completed & Sold Out">Completed & Sold Out</option>
+                  <option value="Shortlet">Shortlet</option>
                 </select>
               </div>
 
@@ -2175,7 +2599,124 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
             </div>
 
-            <!-- Row 7: Description -->
+            <!-- Row 7: Construction Milestones & Allocation Phases -->
+            <div class="space-y-4 p-4 bg-zinc-50 rounded-2xl border border-zinc-200/80">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="block font-bold text-zinc-900 uppercase tracking-wider text-[0.68rem]">Construction Milestones</span>
+                  <p class="text-[0.68rem] text-zinc-500">Update stage percentages and status shown on the project dossier page.</p>
+                </div>
+                <button
+                  type="button"
+                  (click)="addProjectMilestoneRow()"
+                  class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-[0.68rem] font-bold rounded-lg cursor-pointer"
+                >
+                  + Add Stage
+                </button>
+              </div>
+              <div class="space-y-2.5">
+                <div *ngFor="let ms of projectMilestones; let i = index" class="grid sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-zinc-200">
+                  <input
+                    type="text"
+                    [name]="'msTitle' + i"
+                    [(ngModel)]="ms.title"
+                    placeholder="Milestone stage title"
+                    class="sm:col-span-5 px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600"
+                  />
+                  <input
+                    type="text"
+                    [name]="'msDate' + i"
+                    [(ngModel)]="ms.date"
+                    placeholder="Q4 2026"
+                    class="sm:col-span-2 px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    [name]="'msProg' + i"
+                    [(ngModel)]="ms.progress"
+                    class="sm:col-span-2 px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs font-bold outline-none focus:border-red-600"
+                  />
+                  <select
+                    [name]="'msStatus' + i"
+                    [(ngModel)]="ms.status"
+                    class="sm:col-span-2 px-2 py-1.5 border border-zinc-200 rounded-lg text-xs bg-white outline-none focus:border-red-600"
+                  >
+                    <option value="Completed">Completed</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Scheduled">Scheduled</option>
+                  </select>
+                  <button
+                    type="button"
+                    (click)="removeProjectMilestoneRow(i)"
+                    class="sm:col-span-1 text-red-600 hover:text-red-700 font-bold text-sm cursor-pointer"
+                    title="Remove stage"
+                  >
+                    &times;
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-zinc-200 flex items-center justify-between">
+                <div>
+                  <span class="block font-bold text-zinc-900 uppercase tracking-wider text-[0.68rem]">Allocation Phases</span>
+                  <p class="text-[0.68rem] text-zinc-500">Manage release phase availability and starting price.</p>
+                </div>
+                <button
+                  type="button"
+                  (click)="addProjectPhaseRow()"
+                  class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-[0.68rem] font-bold rounded-lg cursor-pointer"
+                >
+                  + Add Phase
+                </button>
+              </div>
+              <div class="space-y-2.5">
+                <div *ngFor="let ph of projectPhases; let i = index" class="grid sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-zinc-200">
+                  <input
+                    type="text"
+                    [name]="'phName' + i"
+                    [(ngModel)]="ph.name"
+                    placeholder="Phase name"
+                    class="sm:col-span-4 px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600"
+                  />
+                  <select
+                    [name]="'phStatus' + i"
+                    [(ngModel)]="ph.status"
+                    class="sm:col-span-3 px-2 py-1.5 border border-zinc-200 rounded-lg text-xs bg-white outline-none focus:border-red-600"
+                  >
+                    <option value="Selling Fast">Selling Fast</option>
+                    <option value="Coming Soon">Coming Soon</option>
+                    <option value="Sold Out">Sold Out</option>
+                  </select>
+                  <input
+                    type="text"
+                    [name]="'phUnits' + i"
+                    [(ngModel)]="ph.units"
+                    placeholder="60 Units"
+                    class="sm:col-span-2 px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="1000000"
+                    [name]="'phPrice' + i"
+                    [(ngModel)]="ph.priceFrom"
+                    class="sm:col-span-2 px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs font-bold outline-none focus:border-red-600"
+                  />
+                  <button
+                    type="button"
+                    (click)="removeProjectPhaseRow(i)"
+                    class="sm:col-span-1 text-red-600 hover:text-red-700 font-bold text-sm cursor-pointer"
+                    title="Remove phase"
+                  >
+                    &times;
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 8: Description -->
             <div>
               <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
                 Detailed Masterplan Description
@@ -2203,7 +2744,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 class="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                <span>Publish Project</span>
+                <span>{{ editingProjectId() ? 'Save Project Changes' : 'Publish Project' }}</span>
               </button>
             </div>
           </form>
@@ -2226,7 +2767,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
           <div class="sticky top-0 bg-white/95 backdrop-blur-md px-6 py-5 border-b border-zinc-100 flex items-center justify-between z-10">
             <div>
               <span class="text-[0.68rem] font-bold uppercase tracking-widest text-red-600 block">Hospitality & Concierge</span>
-              <h3 class="font-serif text-2xl font-bold text-zinc-950">Add Short-Stay Suite</h3>
+              <h3 class="font-serif text-2xl font-bold text-zinc-950">{{ editingSuiteId() ? 'Edit Short-Stay Suite' : 'Add Short-Stay Suite' }}</h3>
             </div>
             <button
               (click)="closeAddShortStayModal()"
@@ -2384,6 +2925,34 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   max="30"
                   name="suiteGuests"
                   [(ngModel)]="suiteForm.maxGuests"
+                  class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
+                />
+              </div>
+            </div>
+
+            <!-- Row 4b: Check-In / Check-Out Times -->
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
+                  Standard Check-In Time
+                </label>
+                <input
+                  type="text"
+                  name="suiteCheckInTime"
+                  [(ngModel)]="suiteForm.checkInTime"
+                  placeholder="e.g. 1:00 PM"
+                  class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
+                  Standard Check-Out Time
+                </label>
+                <input
+                  type="text"
+                  name="suiteCheckOutTime"
+                  [(ngModel)]="suiteForm.checkOutTime"
+                  placeholder="e.g. 12:00 PM"
                   class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
                 />
               </div>
@@ -2581,7 +3150,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 class="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                <span>Publish Short-Stay</span>
+                <span>{{ editingSuiteId() ? 'Save Suite Changes' : 'Publish Short-Stay' }}</span>
               </button>
             </div>
           </form>
@@ -2684,9 +3253,80 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
             <!-- Client Notes & Requirements -->
             <div>
-              <span class="text-[0.65rem] uppercase tracking-wider font-bold text-zinc-400 block mb-1">Inquiry Specifications & Notes</span>
+              <span class="text-[0.65rem] uppercase tracking-wider font-bold text-zinc-400 block mb-1">Client Inquiry Specifications</span>
               <div class="p-3.5 bg-zinc-50 rounded-xl border border-zinc-200 text-zinc-800 leading-relaxed font-normal">
                 {{ selectedLeadForView()!.notes || 'No additional notes logged.' }}
+              </div>
+            </div>
+
+            <!-- Advisor Assignment & Internal Follow-Up Notes -->
+            <div class="p-4 bg-zinc-50 rounded-2xl border border-zinc-200/80 space-y-3">
+              <div>
+                <label class="block text-[0.65rem] uppercase tracking-wider font-bold text-zinc-500 mb-1.5">
+                  Assigned Advisor / Owner
+                </label>
+                <select
+                  [ngModel]="selectedLeadForView()!.assignedAgent || ''"
+                  (ngModelChange)="updateLeadAdvisor(selectedLeadForView()!, $event)"
+                  class="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs font-semibold bg-white outline-none focus:border-red-600"
+                >
+                  <option value="">Unassigned</option>
+                  <option *ngFor="let u of allUsers" [value]="u.name">{{ u.name }} ({{ u.role }})</option>
+                </select>
+              </div>
+
+              <div *ngIf="selectedLeadForView()!.type === 'Booking Details'" class="grid sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label class="block text-[0.65rem] uppercase tracking-wider font-bold text-zinc-500 mb-1">
+                    Guest Check-In Status
+                  </label>
+                  <select
+                    [ngModel]="getEffectiveCheckInStatus(selectedLeadForView()!)"
+                    (ngModelChange)="updateBookingCheckInStatus(selectedLeadForView()!, $event)"
+                    class="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-semibold bg-white outline-none focus:border-red-600"
+                  >
+                    <option value="Awaiting Arrival">Awaiting Arrival</option>
+                    <option value="Checked In">Checked In</option>
+                    <option value="Checked Out">Checked Out</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[0.65rem] uppercase tracking-wider font-bold text-zinc-500 mb-1">
+                    Caution Deposit Status
+                  </label>
+                  <select
+                    [ngModel]="getEffectiveDepositStatus(selectedLeadForView()!)"
+                    (ngModelChange)="updateBookingDepositStatus(selectedLeadForView()!, $event)"
+                    class="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-semibold bg-white outline-none focus:border-red-600"
+                  >
+                    <option value="Pending">Pending</option>
+                    <option value="Held">Held</option>
+                    <option value="Refunded">Refunded</option>
+                    <option value="Deducted">Deducted</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[0.65rem] uppercase tracking-wider font-bold text-zinc-500 mb-1.5">
+                  Internal Advisor Follow-Up Notes
+                </label>
+                <textarea
+                  rows="3"
+                  [(ngModel)]="leadInternalNoteDraft"
+                  placeholder="Record call outcomes, KYC verification notes, offer terms, or housekeeping handoff notes..."
+                  class="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs bg-white outline-none focus:border-red-600"
+                ></textarea>
+                <div class="flex justify-end mt-2">
+                  <button
+                    type="button"
+                    (click)="saveLeadInternalNote()"
+                    class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-[0.68rem] font-bold uppercase tracking-wider rounded-lg cursor-pointer"
+                  >
+                    Save Follow-Up Note
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -2885,8 +3525,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
             </div>
 
-            <!-- Preferred Date or Service Specifics -->
-            <div class="grid sm:grid-cols-2 gap-4">
+            <!-- Preferred Date, Location & Advisor -->
+            <div class="grid sm:grid-cols-3 gap-4">
               <div>
                 <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1">
                   Inspection / Scheduled Date
@@ -2898,6 +3538,20 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   placeholder="e.g. Oct 28, 2026 · 02:00 PM"
                   class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
                 />
+              </div>
+
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1">
+                  Assigned Advisor
+                </label>
+                <select
+                  name="logAdvisor"
+                  [(ngModel)]="newLeadForm.assignedAgent"
+                  class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
+                >
+                  <option value="">Unassigned</option>
+                  <option *ngFor="let u of allUsers" [value]="u.name">{{ u.name }}</option>
+                </select>
               </div>
 
               <div>
@@ -2914,6 +3568,50 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   <option value="Scheduled">Scheduled</option>
                   <option value="Closed">Closed</option>
                 </select>
+              </div>
+            </div>
+
+            <!-- Booking Stay Dates (shown when Booking Details selected) -->
+            <div *ngIf="newLeadForm.type === 'Booking Details'" class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 bg-zinc-50 rounded-2xl border border-zinc-200/80">
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.65rem] mb-1">Check-In</label>
+                <input
+                  type="text"
+                  name="logCheckIn"
+                  [(ngModel)]="newLeadForm.checkIn"
+                  placeholder="Dec 15, 2026"
+                  class="w-full px-3 py-2 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600 bg-white"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.65rem] mb-1">Check-Out</label>
+                <input
+                  type="text"
+                  name="logCheckOut"
+                  [(ngModel)]="newLeadForm.checkOut"
+                  placeholder="Dec 20, 2026"
+                  class="w-full px-3 py-2 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600 bg-white"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.65rem] mb-1">Nights</label>
+                <input
+                  type="number"
+                  min="1"
+                  name="logNights"
+                  [(ngModel)]="newLeadForm.nights"
+                  class="w-full px-3 py-2 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600 bg-white"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.65rem] mb-1">Guests</label>
+                <input
+                  type="number"
+                  min="1"
+                  name="logGuests"
+                  [(ngModel)]="newLeadForm.guests"
+                  class="w-full px-3 py-2 border border-zinc-200 rounded-lg text-xs outline-none focus:border-red-600 bg-white"
+                />
               </div>
             </div>
 
@@ -3283,12 +3981,40 @@ export class AdminComponent {
 
   propSearch = signal<string>('');
   selectedPropCategory = signal<string>('All');
-  propCategories = ['All', 'Luxury Villas', 'Waterfront Penthouses', 'Smart Terraces'];
+  get propCategories(): string[] {
+    return ['All', ...Array.from(new Set(this.allProps.map(p => p.category)))];
+  }
 
-  // Modal Signals
+  projSearch = signal<string>('');
+  selectedProjStatus = signal<string>('All');
+  selectedProjCategory = signal<string>('All');
+  get projCategories(): string[] {
+    return ['All', ...Array.from(new Set(this.allProjects.map(p => p.category).filter(Boolean)))];
+  }
+
+  shortStaySubTab = signal<'suites' | 'bookings' | 'blackouts'>('suites');
+  suiteSearch = signal<string>('');
+  selectedSuiteLocation = signal<string>('All');
+  get suiteLocations(): string[] {
+    return ['All', ...Array.from(new Set(this.allSuites.map(s => s.location).filter(Boolean)))];
+  }
+  bookingSearch = signal<string>('');
+  bookingCheckInFilter = signal<string>('All');
+
+  blackoutForm = {
+    suiteId: suites[0]?.id || '',
+    startDate: '',
+    endDate: '',
+    reason: 'Routine Facility Maintenance'
+  };
+
+  // Modal Signals & Edit Tracking
   showAddPropertyModal = signal<boolean>(false);
+  editingPropertyId = signal<string | null>(null);
   showAddProjectModal = signal<boolean>(false);
+  editingProjectId = signal<string | null>(null);
   showAddShortStayModal = signal<boolean>(false);
+  editingSuiteId = signal<string | null>(null);
   toastMessage = signal<string | null>(null);
 
   // Gallery images lists (supports multiple images per form)
@@ -3345,6 +4071,7 @@ export class AdminComponent {
     name: '',
     tagline: '',
     category: 'Master-Planned Community',
+    status: 'Under Construction',
     location: 'Ibeju-Lekki Coastal Corridor, Lagos',
     roi: 28,
     progress: 45,
@@ -3354,6 +4081,14 @@ export class AdminComponent {
     description: '',
     features: 'Private Atlantic Beach Club, Olympic-Length Infinity Pool, 24/7 Armed Drone Perimeter, 5MW Clean Solar Microgrid, Commercial Town Square'
   };
+  projectMilestones: Project['milestones'] = [
+    { title: 'Site Preparation & Piling Foundation', date: 'Q1 2025', progress: 100, status: 'Completed' },
+    { title: 'Superstructure Core Rise', date: 'Q3 2025', progress: 45, status: 'In Progress' },
+    { title: 'Turnkey Architectural Finishes', date: 'Q4 2026', progress: 0, status: 'Scheduled' }
+  ];
+  projectPhases: Project['phases'] = [
+    { name: 'Phase 1: Foundation Allocations', status: 'Selling Fast', units: '60 Units', priceFrom: 350000000 }
+  ];
 
   // Short Stay Form State
   suiteForm = {
@@ -3367,6 +4102,8 @@ export class AdminComponent {
     beds: 3,
     baths: 3.5,
     maxGuests: 6,
+    checkInTime: '1:00 PM',
+    checkOutTime: '12:00 PM',
     description: '',
     amenities: 'Starlink Enterprise 350Mbps WiFi, 24/7 Redundant Solar Grid, Private Rooftop Heated Jacuzzi, Dedicated In-House Chef, Airport Range Rover Chauffeur, Hermès Bath Amenities',
     houseRules: 'Check-in: 3:00 PM | Check-out: 12:00 PM\nStrict No Smoking Inside Living Areas\nQuiet Hours after 11:00 PM\nValid Government ID required at check-in'
@@ -3391,7 +4128,9 @@ export class AdminComponent {
   selectedLeadCategory = signal<string>('All');
   leadSearch = signal<string>('');
   leadStatusFilter = signal<string>('All');
+  leadAdvisorFilter = signal<string>('All');
   selectedLeadForView = signal<Lead | null>(null);
+  leadInternalNoteDraft = '';
   showLogLeadModal = signal<boolean>(false);
 
   leadCategories: { type: string; label: string; icon: string }[] = [
@@ -3417,6 +4156,11 @@ export class AdminComponent {
     status: LeadStatus;
     notes: string;
     source: string;
+    assignedAgent: string;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    guests: number;
   } = {
       type: 'Property Inquiry',
       name: '',
@@ -3428,27 +4172,210 @@ export class AdminComponent {
       serviceCategory: '',
       status: 'New',
       notes: '',
-      source: 'Direct Call / Office Walk-in'
+      source: 'Direct Call / Office Walk-in',
+      assignedAgent: '',
+      checkIn: '',
+      checkOut: '',
+      nights: 3,
+      guests: 2
     };
 
   filteredLeads(): Lead[] {
     const q = this.leadSearch().toLowerCase().trim();
     const cat = this.selectedLeadCategory();
     const status = this.leadStatusFilter();
+    const advisor = this.leadAdvisorFilter();
 
     return this.allLeads.filter(ld => {
       const matchesCat = cat === 'All' || ld.type === cat;
       const matchesStatus = status === 'All' || ld.status === status;
+      const matchesAdvisor =
+        advisor === 'All' ||
+        (advisor === 'Unassigned' ? !ld.assignedAgent : ld.assignedAgent === advisor);
       const matchesQuery = !q ||
         ld.name.toLowerCase().includes(q) ||
         ld.email.toLowerCase().includes(q) ||
         ld.phone.toLowerCase().includes(q) ||
         (ld.property && ld.property.toLowerCase().includes(q)) ||
         (ld.location && ld.location.toLowerCase().includes(q)) ||
+        (ld.assignedAgent && ld.assignedAgent.toLowerCase().includes(q)) ||
         (ld.notes && ld.notes.toLowerCase().includes(q));
 
-      return matchesCat && matchesStatus && matchesQuery;
+      return matchesCat && matchesStatus && matchesAdvisor && matchesQuery;
     });
+  }
+
+  isProjectCompleted(pr: Project): boolean {
+    return pr.statusType === 'completed' || pr.progress === 100 || (pr.status || '').toLowerCase().includes('completed');
+  }
+
+  filteredProjects(): Project[] {
+    const q = this.projSearch().toLowerCase().trim();
+    const st = this.selectedProjStatus();
+    const cat = this.selectedProjCategory();
+
+    return this.allProjects.filter(pr => {
+      const matchesQuery = !q ||
+        pr.name.toLowerCase().includes(q) ||
+        pr.tagline.toLowerCase().includes(q) ||
+        pr.location.toLowerCase().includes(q) ||
+        pr.category.toLowerCase().includes(q) ||
+        pr.units.toLowerCase().includes(q);
+
+      const completed = this.isProjectCompleted(pr);
+      const matchesStatus =
+        st === 'All' ||
+        (st === 'Completed' && completed) ||
+        (st === 'Under Construction' && !completed);
+
+      const matchesCategory = cat === 'All' || pr.category === cat;
+      return matchesQuery && matchesStatus && matchesCategory;
+    });
+  }
+
+  resetProjectFilters() {
+    this.projSearch.set('');
+    this.selectedProjStatus.set('All');
+    this.selectedProjCategory.set('All');
+  }
+
+  filteredSuites(): Suite[] {
+    const q = this.suiteSearch().toLowerCase().trim();
+    const loc = this.selectedSuiteLocation();
+    return this.allSuites.filter(st => {
+      const matchesQuery = !q ||
+        st.name.toLowerCase().includes(q) ||
+        st.location.toLowerCase().includes(q) ||
+        st.address.toLowerCase().includes(q) ||
+        st.tagline.toLowerCase().includes(q);
+      const matchesLoc = loc === 'All' || st.location === loc;
+      return matchesQuery && matchesLoc;
+    });
+  }
+
+  getShortStayBookings(): Lead[] {
+    return this.allLeads.filter(l => l.type === 'Booking Details');
+  }
+
+  getEffectiveCheckInStatus(ld: Lead): NonNullable<Lead['checkInStatus']> {
+    if (ld.checkInStatus) return ld.checkInStatus;
+    return ld.status === 'Closed' ? 'Checked Out' : 'Awaiting Arrival';
+  }
+
+  getEffectiveDepositStatus(ld: Lead): NonNullable<Lead['depositStatus']> {
+    if (ld.depositStatus) return ld.depositStatus;
+    return ld.status === 'Closed' ? 'Refunded' : 'Held';
+  }
+
+  filteredBookings(): Lead[] {
+    const q = this.bookingSearch().toLowerCase().trim();
+    const statusFilter = this.bookingCheckInFilter();
+    return this.getShortStayBookings().filter(bk => {
+      const matchesQuery = !q ||
+        bk.name.toLowerCase().includes(q) ||
+        bk.email.toLowerCase().includes(q) ||
+        bk.phone.toLowerCase().includes(q) ||
+        (bk.property && bk.property.toLowerCase().includes(q)) ||
+        (bk.checkIn && bk.checkIn.toLowerCase().includes(q));
+      const matchesStatus = statusFilter === 'All' || this.getEffectiveCheckInStatus(bk) === statusFilter;
+      return matchesQuery && matchesStatus;
+    });
+  }
+
+  getCheckedInCount(): number {
+    return this.getShortStayBookings().filter(bk => this.getEffectiveCheckInStatus(bk) === 'Checked In').length;
+  }
+
+  getAwaitingArrivalCount(): number {
+    return this.getShortStayBookings().filter(bk => this.getEffectiveCheckInStatus(bk) === 'Awaiting Arrival').length;
+  }
+
+  getHeldDepositsCount(): number {
+    return this.getShortStayBookings().filter(bk => this.getEffectiveDepositStatus(bk) === 'Held').length;
+  }
+
+  getSuiteAvailabilityBadge(st: Suite): string {
+    const suiteBookings = this.getShortStayBookings().filter(bk =>
+      (bk.property || '').toLowerCase() === st.name.toLowerCase() ||
+      (bk.property || '').toLowerCase().includes(st.location.toLowerCase())
+    );
+    if (suiteBookings.some(bk => this.getEffectiveCheckInStatus(bk) === 'Checked In')) {
+      return 'Guest Checked In';
+    }
+    const upcoming = suiteBookings.filter(bk => this.getEffectiveCheckInStatus(bk) === 'Awaiting Arrival').length;
+    if (upcoming > 0) {
+      return `${upcoming} Upcoming Stay${upcoming > 1 ? 's' : ''}`;
+    }
+    if (st.blockedDates && st.blockedDates.length > 0) {
+      return `${st.blockedDates.length} Blocked Window${st.blockedDates.length > 1 ? 's' : ''}`;
+    }
+    return 'Available Now';
+  }
+
+  getSuiteBadgeClass(st: Suite): string {
+    const label = this.getSuiteAvailabilityBadge(st);
+    if (label === 'Guest Checked In') return 'bg-red-600';
+    if (label.includes('Upcoming')) return 'bg-amber-500';
+    if (label.includes('Blocked')) return 'bg-zinc-800';
+    return 'bg-emerald-600';
+  }
+
+  updateBookingCheckInStatus(bk: Lead, status: NonNullable<Lead['checkInStatus']>) {
+    bk.checkInStatus = status;
+    if (status === 'Checked Out' || status === 'Cancelled') {
+      bk.status = 'Closed';
+    } else if (status === 'Checked In') {
+      bk.status = 'In Progress';
+    } else {
+      bk.status = 'Scheduled';
+    }
+    this.syncLeads();
+    this.showToast(`Check-in status for "${bk.name}" set to ${status}.`);
+  }
+
+  updateBookingDepositStatus(bk: Lead, depositStatus: NonNullable<Lead['depositStatus']>) {
+    bk.depositStatus = depositStatus;
+    this.syncLeads();
+    this.showToast(`Caution deposit for "${bk.name}" marked as ${depositStatus}.`);
+  }
+
+  getAllBlockedDateRows(): { suite: Suite; block: BlockedDateRange }[] {
+    const rows: { suite: Suite; block: BlockedDateRange }[] = [];
+    for (const suite of this.allSuites) {
+      for (const block of suite.blockedDates || []) {
+        rows.push({ suite, block });
+      }
+    }
+    return rows;
+  }
+
+  addSuiteBlackout() {
+    const suite = this.allSuites.find(s => s.id === this.blackoutForm.suiteId);
+    if (!suite || !this.blackoutForm.startDate || !this.blackoutForm.endDate) {
+      this.showToast('Please choose a suite and valid start/end dates.');
+      return;
+    }
+    if (this.blackoutForm.endDate < this.blackoutForm.startDate) {
+      this.showToast('End date must be on or after the start date.');
+      return;
+    }
+    const nextBlock: BlockedDateRange = {
+      id: `blk-${Date.now()}`,
+      startDate: this.blackoutForm.startDate,
+      endDate: this.blackoutForm.endDate,
+      reason: this.blackoutForm.reason.trim() || 'Unavailable / Scheduled Block'
+    };
+    suite.blockedDates = [...(suite.blockedDates || []), nextBlock];
+    this.syncSuites();
+    this.blackoutForm.startDate = '';
+    this.blackoutForm.endDate = '';
+    this.showToast(`Blocked ${nextBlock.startDate} → ${nextBlock.endDate} for "${suite.name}".`);
+  }
+
+  removeSuiteBlackout(suite: Suite, blockId: string) {
+    suite.blockedDates = (suite.blockedDates || []).filter(b => b.id !== blockId);
+    this.syncSuites();
+    this.showToast(`Removed blackout dates for "${suite.name}".`);
   }
 
   getLeadsCountByType(type: string): number {
@@ -3503,6 +4430,7 @@ export class AdminComponent {
     this.selectedLeadCategory.set('All');
     this.leadSearch.set('');
     this.leadStatusFilter.set('All');
+    this.leadAdvisorFilter.set('All');
   }
 
   getCategoryBadgeClass(type: LeadType): string {
@@ -3556,16 +4484,51 @@ export class AdminComponent {
 
   updateLeadStatus(lead: Lead, status: LeadStatus) {
     lead.status = status;
-    leads.splice(0, leads.length, ...this.allLeads);
-    persistLeads(this.allLeads);
+    this.syncLeads();
     this.showToast(`Updated status for "${lead.name}" to ${status}.`);
+  }
+
+  updateLeadAdvisor(lead: Lead, advisor: string) {
+    lead.assignedAgent = advisor || undefined;
+    this.syncLeads();
+    this.showToast(advisor ? `Assigned "${lead.name}" to ${advisor}.` : `Cleared advisor assignment for "${lead.name}".`);
+  }
+
+  saveLeadInternalNote() {
+    const lead = this.selectedLeadForView();
+    if (!lead) return;
+    lead.internalNotes = this.leadInternalNoteDraft.trim() || undefined;
+    this.syncLeads();
+    this.showToast(`Saved follow-up note for "${lead.name}".`);
+  }
+
+  exportLeadsCSV() {
+    const list = this.filteredLeads();
+    const headers = ['ID', 'Date', 'Category', 'Client Name', 'Email', 'Phone', 'Property / Subject', 'Location', 'Budget / Scope', 'Advisor', 'Status', 'Source', 'Notes', 'Internal Notes'];
+    const rows = list.map(ld => [
+      ld.id,
+      ld.date,
+      ld.type,
+      ld.name,
+      ld.email,
+      ld.phone,
+      ld.property || '',
+      ld.location || '',
+      ld.budget || '',
+      ld.assignedAgent || 'Unassigned',
+      ld.status,
+      ld.source || '',
+      ld.notes || '',
+      ld.internalNotes || ''
+    ]);
+    this.downloadCsv(`nigson_leads_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    this.showToast(`Exported ${list.length} CRM leads to CSV.`);
   }
 
   deleteLead(id: string) {
     if (!confirm('Are you sure you want to remove this inquiry record from CRM?')) return;
     this.allLeads = this.allLeads.filter(l => l.id !== id);
-    leads.splice(0, leads.length, ...this.allLeads);
-    persistLeads(this.allLeads);
+    this.syncLeads();
     this.showToast('Lead inquiry removed from CRM.');
   }
 
@@ -3588,26 +4551,33 @@ export class AdminComponent {
   }
 
   openViewLeadModal(lead: Lead) {
+    this.leadInternalNoteDraft = lead.internalNotes || '';
     this.selectedLeadForView.set(lead);
   }
 
   closeViewLeadModal() {
     this.selectedLeadForView.set(null);
+    this.leadInternalNoteDraft = '';
   }
 
-  openLogLeadModal() {
+  openLogLeadModal(defaultType: LeadType = 'Property Inquiry') {
     this.newLeadForm = {
-      type: 'Property Inquiry',
+      type: defaultType,
       name: '',
       email: '',
       phone: '',
-      property: '',
+      property: defaultType === 'Booking Details' ? (this.allSuites[0]?.name || '') : '',
       budget: '',
       preferredDate: '',
       serviceCategory: '',
-      status: 'New',
+      status: defaultType === 'Booking Details' ? 'Scheduled' : 'New',
       notes: '',
-      source: 'Direct Call / Office Walk-in'
+      source: 'Direct Call / Office Walk-in',
+      assignedAgent: '',
+      checkIn: '',
+      checkOut: '',
+      nights: 3,
+      guests: 2
     };
     this.showLogLeadModal.set(true);
   }
@@ -3622,6 +4592,7 @@ export class AdminComponent {
       return;
     }
     const id = `ld-${Date.now()}`;
+    const isBooking = this.newLeadForm.type === 'Booking Details';
     const newLd: Lead = {
       id,
       type: this.newLeadForm.type,
@@ -3635,12 +4606,18 @@ export class AdminComponent {
       status: this.newLeadForm.status,
       notes: this.newLeadForm.notes.trim() || undefined,
       source: this.newLeadForm.source,
+      assignedAgent: this.newLeadForm.assignedAgent || undefined,
+      checkIn: isBooking ? (this.newLeadForm.checkIn.trim() || undefined) : undefined,
+      checkOut: isBooking ? (this.newLeadForm.checkOut.trim() || undefined) : undefined,
+      nights: isBooking ? Number(this.newLeadForm.nights) || 1 : undefined,
+      guests: isBooking ? Number(this.newLeadForm.guests) || 1 : undefined,
+      checkInStatus: isBooking ? 'Awaiting Arrival' : undefined,
+      depositStatus: isBooking ? 'Held' : undefined,
       date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     };
 
     this.allLeads.unshift(newLd);
-    leads.splice(0, leads.length, ...this.allLeads);
-    persistLeads(this.allLeads);
+    this.syncLeads();
 
     this.showToast(`Inquiry for "${newLd.name}" logged under ${newLd.type}!`);
     this.closeLogLeadModal();
@@ -3818,16 +4795,60 @@ export class AdminComponent {
     }
   }
 
-  // --- ADD PROPERTY ---
+  // --- ADD / EDIT PROPERTY ---
+  private resetPropertyForm() {
+    this.propertyForm = {
+      title: '',
+      tagline: '',
+      category: 'Luxury Villas' as Category,
+      location: 'Banana Island',
+      address: '',
+      status: 'Ready for Handover' as 'Ready for Handover' | 'Off-Plan',
+      beds: 5,
+      baths: 6,
+      size: 750,
+      price: 1200000000,
+      titleDeed: 'Federal Certificate of Occupancy (Federal C of O) & Governor\'s Consent',
+      amenities: 'Private Deep-Water Jetty, 20m Heated Infinity Pool, 40kVA Solar Grid, Glass Elevator, KNX Smart Automation, Staff Quarters',
+      summary: '',
+      description: '',
+      completionDate: 'Immediate Handover'
+    };
+    this.propertyImages = ['/assets/villa.jpg'];
+  }
+
   addNewProperty() {
-    if (this.propertyImages.length === 0) {
-      this.propertyImages = ['/assets/villa.jpg'];
-    }
+    this.editingPropertyId.set(null);
+    this.resetPropertyForm();
+    this.showAddPropertyModal.set(true);
+  }
+
+  editProperty(p: Property) {
+    this.editingPropertyId.set(p.id);
+    this.propertyForm = {
+      title: p.title,
+      tagline: p.tagline || '',
+      category: p.category,
+      location: p.location,
+      address: p.address || '',
+      status: p.status,
+      beds: p.beds,
+      baths: p.baths,
+      size: p.size,
+      price: p.price,
+      titleDeed: p.titleDeed || 'Governor\'s Consent',
+      amenities: (p.amenities || []).join(', '),
+      summary: p.summary,
+      description: p.description || '',
+      completionDate: p.completionDate || 'Immediate Handover'
+    };
+    this.propertyImages = [...(p.gallery?.length ? p.gallery : [p.image])];
     this.showAddPropertyModal.set(true);
   }
 
   closeAddPropertyModal() {
     this.showAddPropertyModal.set(false);
+    this.editingPropertyId.set(null);
   }
 
   submitNewProperty() {
@@ -3836,17 +4857,21 @@ export class AdminComponent {
       return;
     }
 
-    const id = this.slugify(this.propertyForm.title);
+    const editId = this.editingPropertyId();
+    const existing = editId ? this.allProps.find(p => p.id === editId) : undefined;
+    const id = existing ? existing.id : this.slugify(this.propertyForm.title);
     const gallery = this.propertyImages.length > 0 ? [...this.propertyImages] : ['/assets/villa.jpg'];
     const primaryImage = gallery[0];
     const amenitiesArr = this.propertyForm.amenities
       .split(',')
       .map(s => s.trim())
       .filter(Boolean);
+    const price = Number(this.propertyForm.price) || 100000000;
 
-    const newProp: Property = {
+    const updatedProp: Property = {
+      ...(existing || {}),
       id,
-      slug: id,
+      slug: existing?.slug || id,
       title: this.propertyForm.title.trim(),
       tagline: this.propertyForm.tagline.trim() || undefined,
       category: this.propertyForm.category,
@@ -3856,12 +4881,12 @@ export class AdminComponent {
       beds: Number(this.propertyForm.beds) || 1,
       baths: Number(this.propertyForm.baths) || 1,
       size: Number(this.propertyForm.size) || 100,
-      price: Number(this.propertyForm.price) || 100000000,
-      usdPrice: Math.round((Number(this.propertyForm.price) || 100000000) / 1500),
-      gbpPrice: Math.round((Number(this.propertyForm.price) || 100000000) / 1920),
+      price,
+      usdPrice: Math.round(price / 1500),
+      gbpPrice: Math.round(price / 1920),
       titleDeed: this.propertyForm.titleDeed.trim() || undefined,
       image: primaryImage,
-      gallery: gallery,
+      gallery,
       amenities: amenitiesArr.length > 0 ? amenitiesArr : ['24/7 Redundant Clean Power', 'Biometric Access Control'],
       summary: this.propertyForm.summary.trim() || `${this.propertyForm.title} offers unparalleled modern luxury in ${this.propertyForm.location}.`,
       description: this.propertyForm.description.trim() || `${this.propertyForm.title} is an exclusive prime residence crafted with uncompromised engineering and Italian luxury finishes.`,
@@ -3870,34 +4895,101 @@ export class AdminComponent {
         { label: 'Built Space', value: `${this.propertyForm.size} m²` },
         { label: 'Bedrooms', value: `${this.propertyForm.beds} En-Suite` },
         { label: 'Title', value: this.propertyForm.titleDeed || 'Federal C of O' }
-      ]
+      ],
+      customizedInAdmin: true
     };
 
-    this.allProps.unshift(newProp);
-    properties.splice(0, properties.length, ...this.allProps);
-    persistProperties(this.allProps);
+    if (existing) {
+      const idx = this.allProps.findIndex(p => p.id === editId);
+      if (idx >= 0) this.allProps[idx] = updatedProp;
+      this.showToast(`Updated property "${updatedProp.title}" (${gallery.length} photos).`);
+    } else {
+      this.allProps.unshift(updatedProp);
+      this.showToast(`Property "${updatedProp.title}" added with ${gallery.length} photos!`);
+    }
 
-    this.showToast(`Property "${newProp.title}" added with ${gallery.length} photos!`);
+    this.syncProperties();
+    if (this.selectedPropCategory() !== 'All' && !this.propCategories.includes(this.selectedPropCategory())) {
+      this.selectedPropCategory.set('All');
+    }
     this.closeAddPropertyModal();
-
-    // Reset fields
-    this.propertyForm.title = '';
-    this.propertyForm.tagline = '';
-    this.propertyForm.summary = '';
-    this.propertyForm.description = '';
-    this.propertyImages = ['/assets/villa.jpg'];
+    this.resetPropertyForm();
   }
 
-  // --- ADD PROJECT ---
+  // --- ADD / EDIT PROJECT ---
+  private resetProjectForm() {
+    this.projectForm = {
+      name: '',
+      tagline: '',
+      category: 'Master-Planned Community',
+      status: 'Under Construction',
+      location: 'Ibeju-Lekki Coastal Corridor, Lagos',
+      roi: 28,
+      progress: 45,
+      handover: 'Handover Q4 2027',
+      units: '180 Luxury Residences & 30 Sky Villas',
+      landArea: '35 Hectares',
+      description: '',
+      features: 'Private Atlantic Beach Club, Olympic-Length Infinity Pool, 24/7 Armed Drone Perimeter, 5MW Clean Solar Microgrid, Commercial Town Square'
+    };
+    this.projectMilestones = [
+      { title: 'Site Preparation & Piling Foundation', date: 'Q1 2025', progress: 100, status: 'Completed' },
+      { title: 'Superstructure Core Rise', date: 'Q3 2025', progress: 45, status: 'In Progress' },
+      { title: 'Turnkey Architectural Finishes', date: 'Q4 2026', progress: 0, status: 'Scheduled' }
+    ];
+    this.projectPhases = [
+      { name: 'Phase 1: Foundation Allocations', status: 'Selling Fast', units: '60 Units', priceFrom: 350000000 }
+    ];
+    this.projectImages = ['/assets/community.jpg'];
+  }
+
   proposeProject() {
-    if (this.projectImages.length === 0) {
-      this.projectImages = ['/assets/community.jpg'];
-    }
+    this.editingProjectId.set(null);
+    this.resetProjectForm();
     this.showAddProjectModal.set(true);
+  }
+
+  editProject(pr: Project) {
+    this.editingProjectId.set(pr.id);
+    this.projectForm = {
+      name: pr.name,
+      tagline: pr.tagline,
+      category: pr.category || 'Master-Planned Community',
+      status: pr.status || (this.isProjectCompleted(pr) ? 'Completed' : 'Under Construction'),
+      location: pr.location,
+      roi: pr.roi,
+      progress: pr.progress,
+      handover: pr.handover,
+      units: pr.units,
+      landArea: pr.landArea,
+      description: pr.description,
+      features: (pr.features || []).join(', ')
+    };
+    this.projectImages = [...(pr.renderings?.length ? pr.renderings : [pr.image])];
+    this.projectMilestones = (pr.milestones || []).map(m => ({ ...m }));
+    this.projectPhases = (pr.phases || []).map(ph => ({ ...ph }));
+    this.showAddProjectModal.set(true);
+  }
+
+  addProjectMilestoneRow() {
+    this.projectMilestones.push({ title: 'New Milestone Stage', date: 'Q4 2026', progress: 0, status: 'Scheduled' });
+  }
+
+  removeProjectMilestoneRow(index: number) {
+    this.projectMilestones.splice(index, 1);
+  }
+
+  addProjectPhaseRow() {
+    this.projectPhases.push({ name: `Phase ${this.projectPhases.length + 1}`, status: 'Coming Soon', units: '40 Units', priceFrom: 350000000 });
+  }
+
+  removeProjectPhaseRow(index: number) {
+    this.projectPhases.splice(index, 1);
   }
 
   closeAddProjectModal() {
     this.showAddProjectModal.set(false);
+    this.editingProjectId.set(null);
   }
 
   submitNewProject() {
@@ -3906,71 +4998,139 @@ export class AdminComponent {
       return;
     }
 
-    const id = this.slugify(this.projectForm.name);
+    const editId = this.editingProjectId();
+    const existing = editId ? this.allProjects.find(p => p.id === editId) : undefined;
+    const id = existing ? existing.id : this.slugify(this.projectForm.name);
     const renderings = this.projectImages.length > 0 ? [...this.projectImages] : ['/assets/community.jpg'];
     const primaryImage = renderings[0];
     const featuresArr = this.projectForm.features
       .split(',')
       .map(s => s.trim())
       .filter(Boolean);
+    const progress = Math.min(100, Math.max(0, Number(this.projectForm.progress) || 0));
+    const statusText = this.projectForm.status.trim() || (progress >= 100 ? 'Completed & Sold Out' : 'Under Construction');
+    const statusType: 'completed' | 'ongoing' =
+      statusText.toLowerCase().includes('completed') || progress >= 100 ? 'completed' : 'ongoing';
 
-    const newProject: Project = {
+    const cleanMilestones = this.projectMilestones
+      .filter(m => m.title.trim())
+      .map(m => ({
+        title: m.title.trim(),
+        date: m.date.trim() || 'TBD',
+        progress: Math.min(100, Math.max(0, Number(m.progress) || 0)),
+        status: m.status
+      }));
+
+    const cleanPhases = this.projectPhases
+      .filter(ph => ph.name.trim())
+      .map(ph => ({
+        name: ph.name.trim(),
+        status: ph.status,
+        units: ph.units.trim() || 'Available',
+        priceFrom: Number(ph.priceFrom) || 0
+      }));
+
+    const updatedProject: Project = {
+      ...(existing || {}),
       id,
-      slug: id,
+      slug: existing?.slug || id,
       name: this.projectForm.name.trim(),
       tagline: this.projectForm.tagline.trim() || 'Master-Planned Architectural Landmark',
       location: this.projectForm.location.trim() || 'Lagos Coastal Corridor',
       image: primaryImage,
-      renderings: renderings,
+      renderings,
       roi: Number(this.projectForm.roi) || 24,
-      progress: Math.min(100, Math.max(0, Number(this.projectForm.progress) || 0)),
+      progress,
       handover: this.projectForm.handover.trim() || 'Handover Q4 2027',
       units: this.projectForm.units.trim() || '150 Units',
-      status: Number(this.projectForm.progress) >= 100 ? 'Completed & Sold Out' : 'Under Construction',
-      statusType: Number(this.projectForm.progress) >= 100 ? 'completed' : 'ongoing',
+      status: statusText,
+      statusType,
       landArea: this.projectForm.landArea.trim() || '20 Hectares',
       category: this.projectForm.category.trim() || 'Master-Planned Community',
       description: this.projectForm.description.trim() || `${this.projectForm.name} is an iconic visionary development engineered for high capital appreciation.`,
       features: featuresArr.length > 0 ? featuresArr : ['24/7 Redundant Power', 'Gated Perimeter Security'],
-      metrics: [
-        { label: 'Projected ROI', value: `+${this.projectForm.roi}% p.a.` },
-        { label: 'Current Progress', value: `${this.projectForm.progress}%` },
-        { label: 'Handover Target', value: this.projectForm.handover }
-      ],
-      milestones: [
-        { title: 'Site Preparation & Piling Foundation', date: 'Q1 2025', progress: 100, status: 'Completed' },
-        { title: 'Superstructure Core Rise', date: 'Q3 2025', progress: Math.min(100, Number(this.projectForm.progress) * 1.2), status: 'In Progress' },
-        { title: 'Turnkey Architectural Finishes', date: 'Q4 2026', progress: Math.min(100, Number(this.projectForm.progress)), status: 'In Progress' }
-      ],
-      phases: [
-        { name: 'Phase 1: Foundation Allocations', status: 'Selling Fast', units: '60 Units', priceFrom: 350000000 }
-      ]
+      metrics: existing?.metrics?.length
+        ? existing.metrics
+        : [
+            { label: 'Projected ROI', value: `+${this.projectForm.roi}% p.a.` },
+            { label: 'Current Progress', value: `${progress}%` },
+            { label: 'Handover Target', value: this.projectForm.handover }
+          ],
+      milestones: cleanMilestones,
+      phases: cleanPhases
     };
 
-    this.allProjects.unshift(newProject);
-    projects.splice(0, projects.length, ...this.allProjects);
-    persistProjects(this.allProjects);
+    if (existing) {
+      const idx = this.allProjects.findIndex(p => p.id === editId);
+      if (idx >= 0) this.allProjects[idx] = updatedProject;
+      this.showToast(`Updated project "${updatedProject.name}".`);
+    } else {
+      this.allProjects.unshift(updatedProject);
+      this.showToast(`Project "${updatedProject.name}" added with ${renderings.length} renderings!`);
+    }
 
-    this.showToast(`Project "${newProject.name}" added with ${renderings.length} renderings!`);
+    this.syncProjects();
+    if (this.selectedProjCategory() !== 'All' && !this.projCategories.includes(this.selectedProjCategory())) {
+      this.selectedProjCategory.set('All');
+    }
     this.closeAddProjectModal();
-
-    // Reset fields
-    this.projectForm.name = '';
-    this.projectForm.tagline = '';
-    this.projectForm.description = '';
-    this.projectImages = ['/assets/community.jpg'];
+    this.resetProjectForm();
   }
 
-  // --- ADD SHORT STAY ---
+  // --- ADD / EDIT SHORT STAY ---
+  private resetSuiteForm() {
+    this.suiteForm = {
+      name: '',
+      tagline: '',
+      location: 'Ikoyi',
+      address: 'Alexander Avenue, Old Ikoyi, Lagos',
+      rate: 320000,
+      cleaningFee: 30000,
+      securityDeposit: 150000,
+      beds: 3,
+      baths: 3.5,
+      maxGuests: 6,
+      checkInTime: '1:00 PM',
+      checkOutTime: '12:00 PM',
+      description: '',
+      amenities: 'Starlink Enterprise 350Mbps WiFi, 24/7 Redundant Solar Grid, Private Rooftop Heated Jacuzzi, Dedicated In-House Chef, Airport Range Rover Chauffeur, Hermès Bath Amenities',
+      houseRules: 'Check-in: 3:00 PM | Check-out: 12:00 PM\nStrict No Smoking Inside Living Areas\nQuiet Hours after 11:00 PM\nValid Government ID required at check-in'
+    };
+    this.suiteImages = ['/assets/suite1.jpg'];
+  }
+
   addSuite() {
-    if (this.suiteImages.length === 0) {
-      this.suiteImages = ['/assets/suite1.jpg'];
-    }
+    this.editingSuiteId.set(null);
+    this.resetSuiteForm();
+    this.showAddShortStayModal.set(true);
+  }
+
+  editSuite(st: Suite) {
+    this.editingSuiteId.set(st.id);
+    this.suiteForm = {
+      name: st.name,
+      tagline: st.tagline,
+      location: st.location,
+      address: st.address,
+      rate: st.rate,
+      cleaningFee: st.cleaningFee,
+      securityDeposit: st.securityDeposit,
+      beds: st.beds,
+      baths: st.baths,
+      maxGuests: st.maxGuests,
+      checkInTime: st.checkInTime || '1:00 PM',
+      checkOutTime: st.checkOutTime || '12:00 PM',
+      description: st.description,
+      amenities: (st.amenities || []).join(', '),
+      houseRules: (st.houseRules || []).join('\n')
+    };
+    this.suiteImages = [...(st.gallery?.length ? st.gallery : [st.image])];
     this.showAddShortStayModal.set(true);
   }
 
   closeAddShortStayModal() {
     this.showAddShortStayModal.set(false);
+    this.editingSuiteId.set(null);
   }
 
   submitNewShortStay() {
@@ -3979,7 +5139,9 @@ export class AdminComponent {
       return;
     }
 
-    const id = this.slugify(this.suiteForm.name);
+    const editId = this.editingSuiteId();
+    const existing = editId ? this.allSuites.find(s => s.id === editId) : undefined;
+    const id = existing ? existing.id : this.slugify(this.suiteForm.name);
     const gallery = this.suiteImages.length > 0 ? [...this.suiteImages] : ['/assets/suite1.jpg'];
     const primaryImage = gallery[0];
     const amenitiesArr = this.suiteForm.amenities
@@ -3991,77 +5153,116 @@ export class AdminComponent {
       .map(s => s.trim())
       .filter(Boolean);
 
-    const newSuite: Suite = {
+    const updatedSuite: Suite = {
+      ...(existing || {}),
       id,
-      slug: id,
+      slug: existing?.slug || id,
       name: this.suiteForm.name.trim(),
       tagline: this.suiteForm.tagline.trim() || 'Executive Concierge Serviced Residence',
       location: this.suiteForm.location.trim() || 'Lagos',
       address: this.suiteForm.address.trim() || 'Prime Location, Lagos',
       image: primaryImage,
-      gallery: gallery,
+      gallery,
       rate: Number(this.suiteForm.rate) || 200000,
       cleaningFee: Number(this.suiteForm.cleaningFee) || 20000,
       securityDeposit: Number(this.suiteForm.securityDeposit) || 100000,
       beds: Number(this.suiteForm.beds) || 2,
       baths: Number(this.suiteForm.baths) || 2,
       maxGuests: Number(this.suiteForm.maxGuests) || 4,
+      checkInTime: this.suiteForm.checkInTime.trim() || '1:00 PM',
+      checkOutTime: this.suiteForm.checkOutTime.trim() || '12:00 PM',
       amenities: amenitiesArr.length > 0 ? amenitiesArr : ['Starlink WiFi', '24/7 Clean Power', 'Daily Housekeeping'],
       description: this.suiteForm.description.trim() || `${this.suiteForm.name} offers ultra-luxury executive hospitality in ${this.suiteForm.location}.`,
       houseRules: rulesArr.length > 0 ? rulesArr : ['Check-in: 3:00 PM | Check-out: 12:00 PM', 'No Smoking Indoors'],
-      reviews: [
-        {
-          name: 'Executive Guest',
-          title: 'Visiting Partner',
-          rating: 5,
-          date: 'Recent Stay',
-          comment: 'Impeccable finishing, silent solar power, and prompt concierge service throughout.'
-        }
-      ]
+      reviews: existing?.reviews?.length
+        ? existing.reviews
+        : [
+            {
+              name: 'Executive Guest',
+              title: 'Visiting Partner',
+              rating: 5,
+              date: 'Recent Stay',
+              comment: 'Impeccable finishing, silent solar power, and prompt concierge service throughout.'
+            }
+          ],
+      customizedInAdmin: true
     };
 
-    this.allSuites.unshift(newSuite);
-    suites.splice(0, suites.length, ...this.allSuites);
-    persistSuites(this.allSuites);
+    if (existing) {
+      const idx = this.allSuites.findIndex(s => s.id === editId);
+      if (idx >= 0) this.allSuites[idx] = updatedSuite;
+      this.showToast(`Updated short-stay suite "${updatedSuite.name}".`);
+    } else {
+      this.allSuites.unshift(updatedSuite);
+      this.showToast(`Short-Stay Suite "${updatedSuite.name}" added with ${gallery.length} photos!`);
+    }
 
-    this.showToast(`Short-Stay Suite "${newSuite.name}" added with ${gallery.length} photos!`);
+    this.syncSuites();
+    this.ensureValidBlackoutSuiteSelection();
     this.closeAddShortStayModal();
-
-    // Reset fields
-    this.suiteForm.name = '';
-    this.suiteForm.tagline = '';
-    this.suiteForm.description = '';
-    this.suiteImages = ['/assets/suite1.jpg'];
+    this.resetSuiteForm();
   }
 
   // --- ACTIONS ---
-  toggleStatus(p: Property) {
-    p.status = p.status === 'Ready for Handover' ? 'Off-Plan' : 'Ready for Handover';
+  private syncProperties() {
     properties.splice(0, properties.length, ...this.allProps);
     persistProperties(this.allProps);
+  }
+
+  private syncProjects() {
+    projects.splice(0, projects.length, ...this.allProjects);
+    persistProjects(this.allProjects);
+  }
+
+  private syncSuites() {
+    suites.splice(0, suites.length, ...this.allSuites);
+    persistSuites(this.allSuites);
+  }
+
+  private syncLeads() {
+    leads.splice(0, leads.length, ...this.allLeads);
+    persistLeads(this.allLeads);
+  }
+
+  private ensureValidBlackoutSuiteSelection() {
+    if (!this.allSuites.some(s => s.id === this.blackoutForm.suiteId)) {
+      this.blackoutForm.suiteId = this.allSuites[0]?.id || '';
+    }
+  }
+
+  toggleStatus(p: Property) {
+    p.status = p.status === 'Ready for Handover' ? 'Off-Plan' : 'Ready for Handover';
+    this.syncProperties();
   }
 
   deleteProp(id: string) {
     if (!confirm('Are you sure you want to remove this property from the catalog?')) return;
     this.allProps = this.allProps.filter(p => p.id !== id);
-    properties.splice(0, properties.length, ...this.allProps);
-    persistProperties(this.allProps);
+    this.syncProperties();
+    if (this.selectedPropCategory() !== 'All' && !this.propCategories.includes(this.selectedPropCategory())) {
+      this.selectedPropCategory.set('All');
+    }
     this.showToast('Property deleted successfully.');
   }
 
   deleteProject(id: string) {
     if (!confirm('Are you sure you want to remove this project development?')) return;
     this.allProjects = this.allProjects.filter(p => p.id !== id);
-    projects.splice(0, projects.length, ...this.allProjects);
-    persistProjects(this.allProjects);
+    this.syncProjects();
+    if (this.selectedProjCategory() !== 'All' && !this.projCategories.includes(this.selectedProjCategory())) {
+      this.selectedProjCategory.set('All');
+    }
     this.showToast('Project deleted successfully.');
   }
 
   deleteSuite(id: string) {
     if (!confirm('Are you sure you want to remove this short-stay suite?')) return;
     this.allSuites = this.allSuites.filter(s => s.id !== id);
-    suites.splice(0, suites.length, ...this.allSuites);
-    persistSuites(this.allSuites);
+    this.syncSuites();
+    if (this.selectedSuiteLocation() !== 'All' && !this.suiteLocations.includes(this.selectedSuiteLocation())) {
+      this.selectedSuiteLocation.set('All');
+    }
+    this.ensureValidBlackoutSuiteSelection();
     this.showToast('Short-stay suite deleted successfully.');
   }
 
@@ -4401,26 +5602,35 @@ export class AdminComponent {
     this.showToast('Permissions matrix restored to corporate defaults.');
   }
 
-  exportAuditLogCSV() {
-    const headers = ['Timestamp', 'Actor', 'Role', 'Action', 'Target Resource', 'IP Address', 'Status'];
-    const rows = this.allAuditLogs.map(l => [
-      `"${l.timestamp}"`,
-      `"${l.actor}"`,
-      `"${l.role}"`,
-      `"${l.action}"`,
-      `"${l.target}"`,
-      `"${l.ipAddress}"`,
-      `"${l.status}"`
-    ]);
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  private downloadCsv(filename: string, headers: string[], rows: (string | number | undefined)[][]) {
+    const escapeCell = (val: string | number | undefined) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const csvContent = [
+      headers.map(escapeCell).join(','),
+      ...rows.map(row => row.map(escapeCell).join(','))
+    ].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `nigson_audit_log_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', filename);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  exportAuditLogCSV() {
+    const headers = ['Timestamp', 'Actor', 'Role', 'Action', 'Target Resource', 'IP Address', 'Status'];
+    const rows = this.allAuditLogs.map(l => [
+      l.timestamp,
+      l.actor,
+      l.role,
+      l.action,
+      l.target,
+      l.ipAddress,
+      l.status
+    ]);
+    this.downloadCsv(`nigson_audit_log_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
     this.showToast(`Audit log exported (${this.allAuditLogs.length} events).`);
   }
 

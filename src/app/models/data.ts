@@ -39,6 +39,7 @@ export interface Property {
   highlights?: { label: string; value: string }[];
   completionDate?: string;
   travelTimes?: { place: string; time: string }[];
+  customizedInAdmin?: boolean;
 }
 
 export const properties: Property[] = [
@@ -547,6 +548,13 @@ export interface SuiteDetailedRules {
   penalties: string[];
 }
 
+export interface BlockedDateRange {
+  id: string;
+  startDate: string;
+  endDate: string;
+  reason: string;
+}
+
 export interface Suite {
   id: string;
   slug: string;
@@ -577,6 +585,8 @@ export interface Suite {
   smokingPolicy?: string;
   cancellationPolicy?: SuiteCancellationPolicy;
   detailedRules?: SuiteDetailedRules;
+  blockedDates?: BlockedDateRange[];
+  customizedInAdmin?: boolean;
   reviews: { name: string; title: string; rating: number; date: string; comment: string }[];
 }
 
@@ -1661,8 +1671,11 @@ export interface Lead {
   serviceCategory?: string;
   location?: string;
   notes?: string;
+  internalNotes?: string;
   source?: string;
   assignedAgent?: string;
+  checkInStatus?: 'Awaiting Arrival' | 'Checked In' | 'Checked Out' | 'Cancelled';
+  depositStatus?: 'Pending' | 'Held' | 'Refunded' | 'Deducted';
 }
 
 export const initialLeads: Lead[] = [
@@ -2157,7 +2170,9 @@ if (typeof window !== 'undefined') {
         );
         return {
           ...p,
-          gallery: Array.from(new Set([...existing, ...def.gallery]))
+          gallery: p.customizedInAdmin
+            ? existing
+            : Array.from(new Set([...existing, ...def.gallery]))
         };
       });
     for (const def of properties) {
@@ -2187,14 +2202,14 @@ if (typeof window !== 'undefined') {
           return {
             ...def,
             ...p,
-            image: def.image,
-            renderings: def.renderings,
-            status: def.status,
-            statusType: def.statusType,
-            units: def.units,
-            unitCount: def.unitCount,
-            category: def.category,
-            location: def.location
+            image: p.image || def.image,
+            renderings: p.renderings?.length ? p.renderings : def.renderings,
+            status: p.status || def.status,
+            statusType: p.statusType || def.statusType,
+            units: p.units || def.units,
+            unitCount: p.unitCount ?? def.unitCount,
+            category: p.category || def.category,
+            location: p.location || def.location
           };
         }
         return p;
@@ -2214,8 +2229,11 @@ if (typeof window !== 'undefined') {
       const def = defaultSuiteMap.get(s.id);
       if (!def) return s;
       return {
+        ...def,
         ...s,
-        gallery: Array.from(new Set([...(s.gallery || []), ...def.gallery]))
+        gallery: s.customizedInAdmin
+          ? (s.gallery || [])
+          : Array.from(new Set([...(s.gallery || []), ...def.gallery]))
       };
     });
     for (const def of suites) {
