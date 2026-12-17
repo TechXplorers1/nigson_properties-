@@ -1,14 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { SubpageHeroComponent } from '../../components/subpage-hero/subpage-hero.component';
-import { suites, Suite, naira, waLink } from '../../models/data';
+import { suites, Suite, naira, waLink, isSuiteAvailable, calculateNights } from '../../models/data';
 import { CmsService } from '../../services/cms.service';
 
 @Component({
   selector: 'app-short-stay-hub',
   standalone: true,
-  imports: [CommonModule, RouterLink, SubpageHeroComponent],
+  imports: [CommonModule, RouterLink, FormsModule, SubpageHeroComponent],
   template: `
     <div class="min-h-dvh bg-[#0B0C10] text-white font-sans flex flex-col">
       <div *ngIf="cmsService.isSectionVisible('shortStay', 'hero')">
@@ -29,9 +30,110 @@ import { CmsService } from '../../services/cms.service';
       </div>
 
       <main class="flex-1 mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-10 sm:py-12 w-full">
+        <!-- Availability, Search & Filter Bar -->
+        <div class="rounded-2xl border border-white/10 bg-[#16171F] p-4 sm:p-5 shadow-xl mb-8 sm:mb-10 space-y-4">
+          <div class="grid gap-3 md:grid-cols-12 items-end">
+            <div class="md:col-span-4">
+              <label class="block text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Search Suites</label>
+              <input
+                type="text"
+                [(ngModel)]="search"
+                placeholder="Suite name, district, or amenity..."
+                class="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Check-In</label>
+              <input
+                type="date"
+                [min]="todayIso"
+                [(ngModel)]="checkInDate"
+                class="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Check-Out</label>
+              <input
+                type="date"
+                [min]="checkInDate || todayIso"
+                [(ngModel)]="checkOutDate"
+                class="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Location</label>
+              <select
+                [(ngModel)]="selectedLocation"
+                class="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white outline-none focus:border-red-500"
+              >
+                <option value="All">All Locations</option>
+                <option *ngFor="let loc of locations" [value]="loc">{{ loc }}</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Guests</label>
+              <select
+                [(ngModel)]="minGuests"
+                class="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white outline-none focus:border-red-500"
+              >
+                <option value="All">Any Guests</option>
+                <option value="2">2+ Guests</option>
+                <option value="4">4+ Guests</option>
+                <option value="6">6+ Guests</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+              <select
+                [(ngModel)]="selectedBeds"
+                class="rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white outline-none focus:border-red-500"
+              >
+                <option value="All">All Bedrooms</option>
+                <option value="1">1+ Bedroom</option>
+                <option value="2">2+ Bedrooms</option>
+                <option value="3">3+ Bedrooms</option>
+              </select>
+
+              <select
+                [(ngModel)]="priceRange"
+                class="rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white outline-none focus:border-red-500"
+              >
+                <option value="All">All Nightly Rates</option>
+                <option value="under-300k">Under ₦300,000 / night</option>
+                <option value="300k-500k">₦300,000 – ₦500,000</option>
+                <option value="500k-plus">₦500,000+ / night</option>
+              </select>
+
+              <span *ngIf="dateRangeError()" class="text-rose-400 font-semibold">
+                Check-out date must be after check-in date.
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <span class="text-zinc-400">
+                Showing <strong class="text-white">{{ filteredSuites().length }}</strong> of {{ publishedSuites.length }} suites
+              </span>
+              <button
+                *ngIf="hasActiveFilters()"
+                type="button"
+                (click)="resetFilters()"
+                class="px-3 py-1 rounded-lg border border-red-500/40 text-red-400 hover:bg-red-500/10 font-semibold cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div class="grid gap-6 sm:gap-8 lg:gap-10 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           <article
-            *ngFor="let s of allSuites"
+            *ngFor="let s of filteredSuites()"
             class="lux-card group border border-white/10 bg-[#16171F] rounded-2xl overflow-hidden flex flex-col justify-between shadow-xl"
           >
             <div>
@@ -85,7 +187,10 @@ import { CmsService } from '../../services/cms.service';
 
               <div class="p-6">
                 <h3 class="font-serif text-2xl md:text-3xl font-medium text-white group-hover:text-red-500 transition-colors">
-                  <a [routerLink]="['/short-stay', s.id]">{{ s.name }}</a>
+                  <a
+                    [routerLink]="['/short-stay', s.id]"
+                    [queryParams]="hasValidDates() ? { checkIn: checkInDate, checkOut: checkOutDate } : null"
+                  >{{ s.name }}</a>
                 </h3>
                 <p class="mt-2 text-xs text-zinc-400 leading-relaxed font-light line-clamp-2">
                   {{ s.description }}
@@ -128,6 +233,7 @@ import { CmsService } from '../../services/cms.service';
                 </a>
                 <a
                   [routerLink]="['/short-stay', s.id]"
+                  [queryParams]="hasValidDates() ? { checkIn: checkInDate, checkOut: checkOutDate } : null"
                   class="py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider rounded text-center transition-colors"
                 >
                   Suite Details →
@@ -135,6 +241,18 @@ import { CmsService } from '../../services/cms.service';
               </div>
             </div>
           </article>
+        </div>
+
+        <div *ngIf="filteredSuites().length === 0" class="p-12 rounded-2xl border border-white/10 bg-[#16171F] text-center space-y-3">
+          <p class="font-serif text-2xl text-white">No suites match your selected dates or filters</p>
+          <p class="text-xs text-zinc-400">Try adjusting your check-in/check-out window, location, or guest capacity.</p>
+          <button
+            type="button"
+            (click)="resetFilters()"
+            class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer"
+          >
+            Clear Search Filters
+          </button>
         </div>
 
         <!-- VIP Hospitality Concierge Banner -->
@@ -178,9 +296,76 @@ export class ShortStayHubComponent {
   }
 
   allSuites = suites;
+  search = '';
+  selectedLocation = 'All';
+  selectedBeds = 'All';
+  minGuests = 'All';
+  priceRange = 'All';
+  checkInDate = '';
+  checkOutDate = '';
+  readonly todayIso = new Date().toISOString().slice(0, 10);
   cardPhotoIndex = signal<Record<string, number>>({});
   naira = naira;
   waLink = waLink;
+
+  get publishedSuites(): Suite[] {
+    return this.allSuites.filter(s => s.isPublished !== false);
+  }
+
+  get locations(): string[] {
+    return Array.from(new Set(this.publishedSuites.map(s => s.location).filter(Boolean)));
+  }
+
+  hasValidDates(): boolean {
+    return Boolean(this.checkInDate && this.checkOutDate && calculateNights(this.checkInDate, this.checkOutDate) > 0);
+  }
+
+  dateRangeError(): boolean {
+    return Boolean(this.checkInDate && this.checkOutDate && calculateNights(this.checkInDate, this.checkOutDate) <= 0);
+  }
+
+  hasActiveFilters(): boolean {
+    return Boolean(
+      this.search ||
+      this.selectedLocation !== 'All' ||
+      this.selectedBeds !== 'All' ||
+      this.minGuests !== 'All' ||
+      this.priceRange !== 'All' ||
+      this.checkInDate ||
+      this.checkOutDate
+    );
+  }
+
+  resetFilters() {
+    this.search = '';
+    this.selectedLocation = 'All';
+    this.selectedBeds = 'All';
+    this.minGuests = 'All';
+    this.priceRange = 'All';
+    this.checkInDate = '';
+    this.checkOutDate = '';
+  }
+
+  filteredSuites(): Suite[] {
+    const q = this.search.toLowerCase().trim();
+    return this.publishedSuites.filter(s => {
+      const matchesSearch = !q ||
+        s.name.toLowerCase().includes(q) ||
+        s.location.toLowerCase().includes(q) ||
+        s.address.toLowerCase().includes(q) ||
+        s.amenities.some(a => a.toLowerCase().includes(q));
+      const matchesLoc = this.selectedLocation === 'All' || s.location === this.selectedLocation;
+      const matchesBeds = this.selectedBeds === 'All' || s.beds >= Number(this.selectedBeds);
+      const matchesGuests = this.minGuests === 'All' || s.maxGuests >= Number(this.minGuests);
+      const matchesPrice =
+        this.priceRange === 'All' ||
+        (this.priceRange === 'under-300k' && s.rate < 300000) ||
+        (this.priceRange === '300k-500k' && s.rate >= 300000 && s.rate <= 500000) ||
+        (this.priceRange === '500k-plus' && s.rate > 500000);
+      const matchesDates = !this.hasValidDates() || isSuiteAvailable(s, this.checkInDate, this.checkOutDate);
+      return matchesSearch && matchesLoc && matchesBeds && matchesGuests && matchesPrice && matchesDates;
+    });
+  }
 
   getSuitePhotos(s: Suite): string[] {
     return Array.from(new Set([s.image, ...(s.gallery || [])].filter(Boolean)));

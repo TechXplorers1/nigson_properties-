@@ -2,12 +2,26 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { suites, Suite, naira, waLink, addLead } from '../../models/data';
+import { LocationMapComponent } from '../../components/location-map/location-map.component';
+import { MediaVideoComponent } from '../../components/media-video/media-video.component';
+import { SeoService } from '../../services/seo.service';
+import { AnalyticsService } from '../../services/analytics.service';
+import {
+  suites,
+  Suite,
+  naira,
+  waLink,
+  addLead,
+  calculateNights,
+  getSuiteBookingConflicts,
+  getSuiteReservedWindows,
+  SuiteAvailabilityConflict
+} from '../../models/data';
 
 @Component({
   selector: 'app-short-stay-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, RouterLink, FormsModule, LocationMapComponent, MediaVideoComponent],
   template: `
     <div *ngIf="suite()" class="min-h-dvh bg-[#0B0C10] text-white font-sans flex flex-col pt-16 sm:pt-20">
       <!-- Sticky Action Subheader -->
@@ -27,10 +41,11 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
               <span class="font-bold text-base text-white tabular-nums">{{ naira(suite()!.rate) }} / night</span>
             </div>
             <button
-              (click)="dispatchBooking()"
-              class="btn-sweep bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all"
+              type="button"
+              (click)="scrollToBooking()"
+              class="btn-sweep bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
             >
-              Reserve via WhatsApp
+              Reserve Suite
             </button>
           </div>
         </div>
@@ -314,6 +329,22 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
               </div>
             </div>
 
+            <!-- Video Walkthrough -->
+            <app-media-video
+              [videoUrl]="suite()!.videoUrl"
+              [title]="suite()!.name + ' Video Tour'"
+              [dark]="true"
+            ></app-media-video>
+
+            <!-- Interactive Suite Location Map -->
+            <app-location-map
+              [title]="suite()!.name"
+              [location]="suite()!.location"
+              [address]="suite()!.address"
+              [coordinates]="suite()!.coordinates"
+              [dark]="true"
+            ></app-location-map>
+
             <!-- Client Reviews -->
             <div *ngIf="suite()!.reviews && suite()!.reviews.length > 0">
               <p class="kicker text-red-500">Testimonials</p>
@@ -353,87 +384,231 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
           </div>
 
           <!-- Right Booking Calculator (1 col) -->
-          <div>
+          <div id="booking-panel">
             <div class="sticky top-28 p-6 bg-[#16171F] border border-white/10 rounded-2xl shadow-2xl">
               <span class="text-[0.65rem] font-bold uppercase tracking-widest text-red-500 block">Digital Reservation</span>
               <h3 class="font-serif text-2xl font-medium text-white mt-1">Book Your Stay</h3>
 
-              @if (suite()!.blockedDates && suite()!.blockedDates!.length > 0) {
+              @if (reservedWindows().length > 0) {
                 <div class="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 space-y-1">
-                  <span class="font-bold uppercase tracking-wider text-amber-400 block">Unavailable / Blocked Dates</span>
-                  @for (b of suite()!.blockedDates!; track b.id) {
+                  <span class="font-bold uppercase tracking-wider text-amber-400 block">Unavailable / Reserved Dates</span>
+                  @for (w of reservedWindows(); track w.startDate + w.endDate + w.label) {
                     <p class="text-amber-100/90">
-                      {{ b.startDate }} → {{ b.endDate }}@if (b.reason) { · {{ b.reason }}}
+                      {{ w.startDate }} → {{ w.endDate }} · {{ w.label }}
                     </p>
                   }
                 </div>
               }
 
-              <div class="mt-6 space-y-4 text-xs">
-                <!-- Nights Control -->
-                <div>
-                  <div class="flex justify-between font-semibold mb-1 text-zinc-300">
-                    <span>Duration of Stay</span>
-                    <span class="text-red-500 font-bold text-sm">{{ nights }} Nights</span>
+              @if (confirmedBooking(); as conf) {
+                <div class="mt-5 p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-xs space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold uppercase tracking-wider text-[10px]">
+                      Reservation Confirmed
+                    </span>
+                    <span class="font-mono font-bold text-emerald-200">{{ conf.reference }}</span>
                   </div>
-                  <input type="range" min="1" max="30" [(ngModel)]="nights" class="w-full accent-red-600" />
-                </div>
-
-                <!-- Guests -->
-                <div>
-                  <label class="block font-semibold mb-1 text-zinc-300">Guests</label>
-                  <select [(ngModel)]="guests" class="w-full p-2.5 bg-black border border-white/20 rounded text-white text-xs outline-none">
-                    <option [value]="1">1 Guest</option>
-                    <option [value]="2">2 Guests (Max)</option>
-                  </select>
-                </div>
-
-                <!-- Add-ons -->
-                <div class="pt-3 border-t border-white/10 space-y-2">
-                  <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
-                    <input type="checkbox" [(ngModel)]="includeChef" class="accent-red-600" />
-                    <span>Private Gourmet Chef (+{{ naira(45000) }}/night)</span>
-                  </label>
-                  <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
-                    <input type="checkbox" [(ngModel)]="includeChauffeur" class="accent-red-600" />
-                    <span>Range Rover Chauffeur (+{{ naira(60000) }}/night)</span>
-                  </label>
-                  <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
-                    <input type="checkbox" [(ngModel)]="includeAirport" class="accent-red-600" />
-                    <span>VIP Airport Pickup (+{{ naira(35000) }})</span>
-                  </label>
-                </div>
-
-                <!-- Calculation Summary -->
-                <div class="pt-4 border-t border-white/10 space-y-2 text-zinc-400">
-                  <div class="flex justify-between">
-                    <span>Accommodation ({{ nights }} nights)</span>
-                    <span class="text-white">{{ naira(suite()!.rate * nights) }}</span>
+                  <div>
+                    <p class="font-serif text-lg font-bold text-white">{{ suite()!.name }}</p>
+                    <p class="text-emerald-200/90 mt-1">{{ conf.checkIn }} → {{ conf.checkOut }} ({{ conf.nights }} nights · {{ conf.guests }} guests)</p>
+                    <p class="text-zinc-300 mt-1">Guest: <strong>{{ conf.guestName }}</strong> ({{ conf.guestEmail }})</p>
                   </div>
-                  <div class="flex justify-between">
-                    <span>Cleaning Fee</span>
-                    <span class="text-white">{{ naira(suite()!.cleaningFee) }}</span>
+                  <div class="pt-2 border-t border-emerald-500/20 flex justify-between font-bold text-sm text-white">
+                    <span>{{ conf.paymentMethod === 'online' ? 'Amount Paid' : 'Reserved Estimate' }}</span>
+                    <span class="text-emerald-300 tabular-nums">{{ naira(conf.total) }}</span>
                   </div>
-                  <div class="flex justify-between">
-                    <span class="text-emerald-400 font-medium">Refundable Caution Fee</span>
-                    <span class="text-emerald-400 font-bold tabular-nums">{{ naira(suite()!.securityDeposit) }}</span>
-                  </div>
-                  <p class="text-[0.66rem] text-zinc-500 italic">
-                    Caution fee is ₦200,000 and is fully refunded within 24 hours after inspection upon check-out.
-                  </p>
-                  <div class="flex justify-between text-base font-bold text-white pt-2 border-t border-white/10">
-                    <span>Total Estimate</span>
-                    <span class="text-red-500 tabular-nums">{{ naira(calculateTotal()) }}</span>
+                  <div class="flex flex-col gap-2 pt-1">
+                    <a
+                      [href]="getBookingWaUrl(conf)"
+                      target="_blank"
+                      class="w-full py-2.5 bg-[#25D366] hover:bg-emerald-600 text-white font-bold text-xs uppercase tracking-wider rounded text-center transition-colors"
+                    >
+                      Open Concierge WhatsApp →
+                    </a>
+                    <button
+                      type="button"
+                      (click)="resetBookingForm()"
+                      class="w-full py-2 border border-white/20 text-zinc-300 hover:bg-white/10 text-xs font-semibold rounded cursor-pointer"
+                    >
+                      Book Another Stay
+                    </button>
                   </div>
                 </div>
+              } @else {
+                <form (ngSubmit)="dispatchBooking()" class="mt-5 space-y-4 text-xs">
+                  <!-- Check-in & Check-out Dates -->
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block font-semibold mb-1 text-zinc-300">Check-In</label>
+                      <input
+                        type="date"
+                        required
+                        name="bkCheckIn"
+                        [min]="todayIso"
+                        [(ngModel)]="checkInDate"
+                        class="w-full p-2 bg-black border border-white/20 rounded text-white text-xs outline-none focus:border-red-500"
+                      />
+                    </div>
+                    <div>
+                      <label class="block font-semibold mb-1 text-zinc-300">Check-Out</label>
+                      <input
+                        type="date"
+                        required
+                        name="bkCheckOut"
+                        [min]="checkInDate || todayIso"
+                        [(ngModel)]="checkOutDate"
+                        class="w-full p-2 bg-black border border-white/20 rounded text-white text-xs outline-none focus:border-red-500"
+                      />
+                    </div>
+                  </div>
 
-                <button
-                  (click)="dispatchBooking()"
-                  class="btn-sweep w-full mt-4 py-3.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-widest rounded text-center transition-all cursor-pointer"
-                >
-                  Confirm on WhatsApp
-                </button>
-              </div>
+                  @if (nights <= 0) {
+                    <div class="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-medium">
+                      Select a check-out date at least 1 night after check-in.
+                    </div>
+                  }
+
+                  @if (dateConflicts().length > 0) {
+                    <div class="p-3 rounded-xl bg-rose-600/20 border border-rose-500/50 text-rose-200 text-[11px] space-y-1">
+                      <span class="font-bold uppercase tracking-wider text-rose-400 block">Date Conflict Detected</span>
+                      @for (c of dateConflicts(); track c.startDate + c.endDate + c.reason) {
+                        <p>Selected dates overlap {{ c.startDate }} → {{ c.endDate }} ({{ c.reason }}).</p>
+                      }
+                    </div>
+                  }
+
+                  <!-- Guests -->
+                  <div class="grid grid-cols-2 gap-2.5 items-center">
+                    <div>
+                      <label class="block font-semibold mb-1 text-zinc-300">Guests</label>
+                      <select
+                        name="bkGuests"
+                        [(ngModel)]="guests"
+                        class="w-full p-2.5 bg-black border border-white/20 rounded text-white text-xs outline-none focus:border-red-500"
+                      >
+                        @for (count of guestOptions(); track count) {
+                          <option [ngValue]="count">
+                            {{ count }} {{ count === 1 ? 'Guest' : 'Guests' }}{{ count === suite()!.maxGuests ? ' (Max)' : '' }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                    <div class="pt-4 text-right">
+                      <span class="text-zinc-400 block text-[11px]">Duration</span>
+                      <span class="text-red-500 font-bold text-sm tabular-nums">{{ nights }} {{ nights === 1 ? 'Night' : 'Nights' }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Guest Details -->
+                  <div class="pt-3 border-t border-white/10 space-y-2.5">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">Primary Guest Details</span>
+                    <input
+                      type="text"
+                      required
+                      name="bkGuestName"
+                      [(ngModel)]="guestName"
+                      placeholder="Full Legal Name *"
+                      class="w-full p-2.5 bg-black border border-white/20 rounded text-white text-xs outline-none focus:border-red-500"
+                    />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="email"
+                        required
+                        name="bkGuestEmail"
+                        [(ngModel)]="guestEmail"
+                        placeholder="Email Address *"
+                        class="w-full p-2.5 bg-black border border-white/20 rounded text-white text-xs outline-none focus:border-red-500"
+                      />
+                      <input
+                        type="tel"
+                        required
+                        name="bkGuestPhone"
+                        [(ngModel)]="guestPhone"
+                        placeholder="Phone / WhatsApp *"
+                        class="w-full p-2.5 bg-black border border-white/20 rounded text-white text-xs outline-none focus:border-red-500"
+                      />
+                    </div>
+                    <label class="flex items-start gap-2 cursor-pointer text-[11px] text-zinc-400 leading-snug">
+                      <input type="checkbox" required name="bkAcceptedId" [(ngModel)]="acceptedIdPolicy" class="mt-0.5 accent-red-600" />
+                      <span>I confirm valid government ID will be presented at check-in.</span>
+                    </label>
+                  </div>
+
+                  <!-- Add-ons -->
+                  <div class="pt-3 border-t border-white/10 space-y-2">
+                    <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
+                      <input type="checkbox" name="bkChef" [(ngModel)]="includeChef" class="accent-red-600" />
+                      <span>Private Gourmet Chef (+{{ naira(45000) }}/night)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
+                      <input type="checkbox" name="bkChauffeur" [(ngModel)]="includeChauffeur" class="accent-red-600" />
+                      <span>Range Rover Chauffeur (+{{ naira(60000) }}/night)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
+                      <input type="checkbox" name="bkAirport" [(ngModel)]="includeAirport" class="accent-red-600" />
+                      <span>VIP Airport Pickup (+{{ naira(35000) }})</span>
+                    </label>
+                  </div>
+
+                  <!-- Checkout Method -->
+                  <div class="pt-3 border-t border-white/10 space-y-1.5">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">Checkout Option</span>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        (click)="paymentMethod = 'online'"
+                        class="p-2 rounded border text-[11px] font-semibold text-center cursor-pointer transition-colors"
+                        [ngClass]="paymentMethod === 'online' ? 'bg-red-600/20 border-red-500 text-white' : 'border-white/15 text-zinc-400 hover:text-white'"
+                      >
+                        Direct Pay Now
+                      </button>
+                      <button
+                        type="button"
+                        (click)="paymentMethod = 'whatsapp'"
+                        class="p-2 rounded border text-[11px] font-semibold text-center cursor-pointer transition-colors"
+                        [ngClass]="paymentMethod === 'whatsapp' ? 'bg-emerald-600/20 border-emerald-500 text-white' : 'border-white/15 text-zinc-400 hover:text-white'"
+                      >
+                        WhatsApp Pay
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Calculation Summary -->
+                  <div class="pt-4 border-t border-white/10 space-y-2 text-zinc-400">
+                    <div class="flex justify-between">
+                      <span>Accommodation ({{ nights }} nights)</span>
+                      <span class="text-white">{{ naira(suite()!.rate * nights) }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span>Cleaning Fee</span>
+                      <span class="text-white">{{ naira(suite()!.cleaningFee) }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-emerald-400 font-medium">Refundable Caution Fee</span>
+                      <span class="text-emerald-400 font-bold tabular-nums">{{ naira(suite()!.securityDeposit) }}</span>
+                    </div>
+                    <p class="text-[0.66rem] text-zinc-500 italic">
+                      Caution fee is {{ naira(suite()!.securityDeposit) }} and is fully refunded within 24 hours after inspection upon check-out.
+                    </p>
+                    <div class="flex justify-between text-base font-bold text-white pt-2 border-t border-white/10">
+                      <span>Total Estimate</span>
+                      <span class="text-red-500 tabular-nums">{{ naira(calculateTotal()) }}</span>
+                    </div>
+                  </div>
+
+                  @if (bookingError()) {
+                    <p class="text-rose-400 text-[11px] font-semibold">{{ bookingError() }}</p>
+                  }
+
+                  <button
+                    type="submit"
+                    [disabled]="nights <= 0 || dateConflicts().length > 0"
+                    class="btn-sweep w-full mt-2 py-3.5 bg-red-600 hover:bg-red-700 disabled:bg-zinc-700 disabled:text-zinc-400 disabled:cursor-not-allowed text-white font-bold text-xs uppercase tracking-widest rounded text-center transition-all cursor-pointer"
+                  >
+                    {{ paymentMethod === 'online' ? 'Confirm & Reserve Suite' : 'Confirm & Open WhatsApp' }}
+                  </button>
+                </form>
+              }
             </div>
           </div>
         </div>
@@ -525,13 +700,36 @@ import { suites, Suite, naira, waLink, addLead } from '../../models/data';
 })
 export class ShortStayDetailComponent {
   route = inject(ActivatedRoute);
+  seoService = inject(SeoService);
+  analyticsService = inject(AnalyticsService);
 
   suite = signal<Suite | null>(null);
   selectedImg = signal<string>('');
   lightboxOpen = signal<boolean>(false);
   lightboxIndex = signal<number>(0);
-  nights = 3;
+
+  readonly todayIso = new Date().toISOString().slice(0, 10);
+  checkInDate = this.addDaysIso(1);
+  checkOutDate = this.addDaysIso(4);
   guests = 2;
+  guestName = '';
+  guestEmail = '';
+  guestPhone = '';
+  acceptedIdPolicy = false;
+  paymentMethod: 'online' | 'whatsapp' = 'online';
+  bookingError = signal<string | null>(null);
+  confirmedBooking = signal<{
+    reference: string;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    guests: number;
+    guestName: string;
+    guestEmail: string;
+    total: number;
+    paymentMethod: 'online' | 'whatsapp';
+  } | null>(null);
+
   includeChef = true;
   includeChauffeur = false;
   includeAirport = true;
@@ -539,14 +737,74 @@ export class ShortStayDetailComponent {
   naira = naira;
 
   constructor() {
+    this.route.queryParamMap.subscribe(qp => {
+      const qIn = qp.get('checkIn');
+      const qOut = qp.get('checkOut');
+      if (qIn) this.checkInDate = qIn;
+      if (qOut) this.checkOutDate = qOut;
+    });
+
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
-      const found = suites.find(s => s.id === id) || suites[0];
+      const found =
+        suites.find(s => s.id === id) ||
+        suites.find(s => s.isPublished !== false) ||
+        suites[0];
       this.suite.set(found);
       this.selectedImg.set(found.image);
       this.lightboxOpen.set(false);
       this.lightboxIndex.set(0);
+      this.confirmedBooking.set(null);
+      this.bookingError.set(null);
+      this.guests = Math.min(this.guests, found.maxGuests || 2);
+
+      this.analyticsService.track('suite_view', { id: found.id, name: found.name, rate: found.rate });
+      this.seoService.update({
+        title: `${found.name} (${found.location}) — Nigson Short-Stay`,
+        description: found.description || found.tagline,
+        path: `/short-stay/${found.id}`,
+        image: found.image,
+        schema: {
+          '@context': 'https://schema.org',
+          '@type': 'LodgingBusiness',
+          name: found.name,
+          description: found.description,
+          url: `https://nigsonproperties.com/short-stay/${found.id}`
+        }
+      });
     });
+  }
+
+  get nights(): number {
+    return calculateNights(this.checkInDate, this.checkOutDate);
+  }
+
+  guestOptions(): number[] {
+    const max = Math.max(1, this.suite()?.maxGuests || 2);
+    return Array.from({ length: max }, (_, idx) => idx + 1);
+  }
+
+  reservedWindows() {
+    const s = this.suite();
+    return s ? getSuiteReservedWindows(s) : [];
+  }
+
+  dateConflicts(): SuiteAvailabilityConflict[] {
+    const s = this.suite();
+    if (!s || this.nights <= 0) return [];
+    return getSuiteBookingConflicts(s, this.checkInDate, this.checkOutDate);
+  }
+
+  scrollToBooking() {
+    if (typeof document !== 'undefined') {
+      document.getElementById('booking-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  private addDaysIso(days: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString().slice(0, 10);
   }
 
   allPhotos(): string[] {
@@ -589,7 +847,7 @@ export class ShortStayDetailComponent {
 
   calculateTotal(): number {
     const s = this.suite();
-    if (!s) return 0;
+    if (!s || this.nights <= 0) return 0;
     const chefCost = this.includeChef ? 45000 * this.nights : 0;
     const chauffeurCost = this.includeChauffeur ? 60000 * this.nights : 0;
     const airportCost = this.includeAirport ? 35000 : 0;
@@ -599,22 +857,91 @@ export class ShortStayDetailComponent {
   dispatchBooking() {
     const s = this.suite();
     if (!s) return;
+    this.bookingError.set(null);
+
+    if (this.nights <= 0) {
+      this.bookingError.set('Please select valid check-in and check-out dates.');
+      return;
+    }
+    const conflicts = this.dateConflicts();
+    if (conflicts.length > 0) {
+      this.bookingError.set('Selected dates conflict with an existing reservation or blocked window.');
+      return;
+    }
+    if (!this.guestName.trim() || !this.guestEmail.trim() || !this.guestPhone.trim()) {
+      this.bookingError.set('Please enter guest name, email address, and WhatsApp/phone number.');
+      return;
+    }
+    if (!this.acceptedIdPolicy) {
+      this.bookingError.set('Please confirm the check-in valid government ID policy.');
+      return;
+    }
+
     const total = this.calculateTotal();
+    const reference = `NIG-SS-${Math.floor(100000 + Math.random() * 900000)}`;
+    const methodLabel = this.paymentMethod === 'online' ? 'Direct Online Checkout' : 'WhatsApp Concierge Pay';
+
     addLead({
       type: 'Booking Details',
-      name: 'Private Suite Client',
-      email: 'guest@hospitality.nigson.com',
-      phone: '+234 807 346 7809',
+      name: this.guestName.trim(),
+      email: this.guestEmail.trim(),
+      phone: this.guestPhone.trim(),
       property: s.name,
       location: s.location,
       budget: naira(total),
+      checkIn: this.checkInDate,
+      checkOut: this.checkOutDate,
       nights: this.nights,
-      guests: this.guests,
-      status: 'New',
-      notes: `Short-stay suite reservation dispatched via WhatsApp for ${s.name} (${this.nights} nights, ${this.guests} guests). Estimated Total: ${naira(total)}. Add-ons: Chef (${this.includeChef}), Chauffeur (${this.includeChauffeur}), Airport (${this.includeAirport}).`,
+      guests: Number(this.guests) || 1,
+      status: 'Scheduled',
+      checkInStatus: 'Awaiting Arrival',
+      depositStatus: this.paymentMethod === 'online' ? 'Held' : 'Pending',
+      notes: `Ref: ${reference} | Method: ${methodLabel} | ${this.checkInDate} to ${this.checkOutDate} (${this.nights} nights, ${this.guests} guests). Total: ${naira(total)}. Add-ons: Chef (${this.includeChef}), Chauffeur (${this.includeChauffeur}), Airport (${this.includeAirport}).`,
       source: 'Short-Stay Booking Engine'
     });
-    const msg = `Hello Nigson Concierge, I would like to book ${s.name} in ${s.location} for ${this.nights} nights (${this.guests} guests). Total estimate: ${naira(total)}. Please confirm availability.`;
-    window.open(waLink(msg), '_blank');
+
+    this.analyticsService.track('short_stay_booking_confirmed', {
+      suiteId: s.id,
+      suiteName: s.name,
+      nights: this.nights,
+      value: total
+    });
+
+    const confirmation = {
+      reference,
+      checkIn: this.checkInDate,
+      checkOut: this.checkOutDate,
+      nights: this.nights,
+      guests: Number(this.guests) || 1,
+      guestName: this.guestName.trim(),
+      guestEmail: this.guestEmail.trim(),
+      total,
+      paymentMethod: this.paymentMethod
+    };
+    this.confirmedBooking.set(confirmation);
+
+    if (this.paymentMethod === 'whatsapp' && typeof window !== 'undefined') {
+      window.open(this.getBookingWaUrl(confirmation), '_blank');
+    }
+  }
+
+  getBookingWaUrl(conf: {
+    reference: string;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    guests: number;
+    guestName: string;
+    total: number;
+  }): string {
+    const s = this.suite();
+    const msg = `Hello Nigson Concierge, reservation ${conf.reference} for ${s?.name} (${s?.location}): ${conf.checkIn} to ${conf.checkOut} (${conf.nights} nights, ${conf.guests} guests) under ${conf.guestName}. Total: ${naira(conf.total)}.`;
+    return waLink(msg);
+  }
+
+  resetBookingForm() {
+    this.confirmedBooking.set(null);
+    this.bookingError.set(null);
+    this.acceptedIdPolicy = false;
   }
 }

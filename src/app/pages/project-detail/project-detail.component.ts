@@ -2,12 +2,16 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ModalService } from '../../services/modal.service';
+import { SeoService } from '../../services/seo.service';
+import { AnalyticsService } from '../../services/analytics.service';
+import { LocationMapComponent } from '../../components/location-map/location-map.component';
+import { MediaVideoComponent } from '../../components/media-video/media-video.component';
 import { projects, Project, naira, waLink } from '../../models/data';
 
 @Component({
   selector: 'app-project-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, LocationMapComponent, MediaVideoComponent],
   template: `
     <div *ngIf="project()" class="min-h-dvh bg-zinc-50 text-zinc-900 font-sans flex flex-col pt-16 sm:pt-20">
       <!-- Sticky Action Subheader -->
@@ -290,6 +294,19 @@ import { projects, Project, naira, waLink } from '../../models/data';
               </div>
             </div>
 
+            <!-- Video Walkthrough -->
+            <app-media-video
+              [videoUrl]="project()!.videoUrl"
+              [title]="project()!.name + ' Video Overview'"
+            ></app-media-video>
+
+            <!-- Interactive Site Map -->
+            <app-location-map
+              [title]="project()!.name"
+              [location]="project()!.location"
+              [coordinates]="project()!.coordinates"
+            ></app-location-map>
+
             <!-- Phases Unit Matrix -->
             <div *ngIf="project()!.phases && project()!.phases.length > 0" class="bg-white border border-zinc-200 p-8 rounded-3xl shadow-sm">
               <p class="kicker text-red-600">Unit Allocation Matrix</p>
@@ -493,6 +510,8 @@ import { projects, Project, naira, waLink } from '../../models/data';
 export class ProjectDetailComponent {
   route = inject(ActivatedRoute);
   modalService = inject(ModalService);
+  seoService = inject(SeoService);
+  analyticsService = inject(AnalyticsService);
 
   project = signal<Project | null>(null);
   activeImage = signal<string | null>(null);
@@ -504,11 +523,23 @@ export class ProjectDetailComponent {
   constructor() {
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
-      const found = projects.find(p => p.id === id) || projects[0];
+      const found =
+        projects.find(p => p.id === id) ||
+        projects.find(p => p.isPublished !== false) ||
+        projects[0];
       this.project.set(found);
       this.activeImage.set(found ? found.image : null);
       this.lightboxOpen.set(false);
       this.lightboxIndex.set(0);
+      if (found) {
+        this.analyticsService.track('project_view', { id: found.id, name: found.name });
+        this.seoService.update({
+          title: `${found.name} — Nigson Properties Limited`,
+          description: found.tagline || found.description,
+          path: `/projects/${found.id}`,
+          image: found.image
+        });
+      }
     });
   }
 

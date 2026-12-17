@@ -337,7 +337,9 @@ export class ProjectsHubComponent {
     return this.cmsService.cmsData().projects;
   }
 
-  allProjects: Project[] = projects;
+  get allProjects(): Project[] {
+    return projects.filter(p => p.isPublished !== false);
+  }
 
   // Active status filter: 'all' | 'completed' | 'ongoing'
   statusFilter = signal<StatusFilter>('all');

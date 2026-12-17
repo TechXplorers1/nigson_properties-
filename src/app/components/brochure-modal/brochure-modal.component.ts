@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalService } from '../../services/modal.service';
+import { AnalyticsService } from '../../services/analytics.service';
 import { addLead, COMPANY_ADDRESS, COMPANY_EMAIL, COMPANY_PHONES, naira, Project } from '../../models/data';
 import { LogoComponent } from '../logo/logo.component';
 
@@ -132,6 +133,7 @@ import { LogoComponent } from '../logo/logo.component';
 })
 export class BrochureModalComponent {
   modalService = inject(ModalService);
+  analyticsService = inject(AnalyticsService);
 
   name = '';
   email = '';
@@ -182,6 +184,8 @@ export class BrochureModalComponent {
       source: 'Project Dossier Request',
       notes: `Requested official architectural floorplans, certified survey plans, and milestone payment schedule for ${this.getTitle()}.`
     });
+    this.analyticsService.track('dossier_requested', { property: this.getTitle() });
+    this.analyticsService.track('lead_submitted', { source: 'brochure_modal' });
 
     setTimeout(() => {
       this.triggerDossierDownload(project);

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -50,33 +50,92 @@ import { LogoComponent } from '../../components/logo/logo.component';
               </a>
               <span class="text-xs text-zinc-400">RC 1894231</span>
             </div>
-            <h1 class="font-serif text-3xl font-medium text-zinc-950 mt-4">Executive Sign In</h1>
-            <p class="text-xs text-zinc-500 mt-1">Sign in to access the Nigson Executive Admin &amp; CRM Console.</p>
+            <h1 class="font-serif text-3xl font-medium text-zinc-950 mt-4">Executive &amp; User Sign In</h1>
+            <p class="text-xs text-zinc-500 mt-1">Sign in as Admin or an authorized Nigson Staff User to enter the console.</p>
           </div>
 
-          <!-- Demo Quick Fill Button -->
-          <div class="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl space-y-2">
-            <span class="text-[0.65rem] font-bold uppercase tracking-wider text-zinc-400 block">Quick Demo Credentials</span>
-            <div class="flex gap-2">
+          <!-- Demo Quick Fill Buttons -->
+          <div class="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl space-y-2.5">
+            <span class="text-[0.65rem] font-bold tracking-wider text-zinc-500 block">
+              QUICK DEMO CREDENTIALS (Password: <code class="font-mono font-bold text-zinc-900 bg-zinc-200/80 px-1.5 py-0.5 rounded">admin123</code>)
+            </span>
+            <div class="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                (click)="fillDemo()"
-                class="w-full py-2 px-3 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold rounded text-center transition-colors cursor-pointer"
+                (click)="fillDemo('ijeoma.odunukwe@nigson.com')"
+                class="py-2 px-2.5 text-[11px] font-semibold rounded text-center transition-colors cursor-pointer"
+                [ngClass]="isDemoSelected('ijeoma.odunukwe@nigson.com') || isDemoSelected('admin@nigson.com')
+                  ? 'bg-zinc-950 text-white'
+                  : 'bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200'"
               >
-                Fill Executive Admin Demo
+                Super Admin
+              </button>
+              <button
+                type="button"
+                (click)="fillDemo('adedamola.adeyemi@nigson.com')"
+                class="py-2 px-2.5 text-[11px] font-semibold rounded text-center transition-colors cursor-pointer"
+                [ngClass]="isDemoSelected('adedamola.adeyemi@nigson.com')
+                  ? 'bg-zinc-950 text-white'
+                  : 'bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200'"
+              >
+                Project Director
+              </button>
+              <button
+                type="button"
+                (click)="fillDemo('olubukola.ladeinde@nigson.com')"
+                class="py-2 px-2.5 text-[11px] font-semibold rounded text-center transition-colors cursor-pointer"
+                [ngClass]="isDemoSelected('olubukola.ladeinde@nigson.com')
+                  ? 'bg-zinc-950 text-white'
+                  : 'bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200'"
+              >
+                Sales Advisor
+              </button>
+              <button
+                type="button"
+                (click)="fillDemo('hospitality@nigson.com')"
+                class="py-2 px-2.5 text-[11px] font-semibold rounded text-center transition-colors cursor-pointer"
+                [ngClass]="isDemoSelected('hospitality@nigson.com')
+                  ? 'bg-zinc-950 text-white'
+                  : 'bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200'"
+              >
+                Hospitality Desk
+              </button>
+              <button
+                type="button"
+                (click)="fillDemo('facilities@nigson.com')"
+                class="py-2 px-2.5 text-[11px] font-semibold rounded text-center transition-colors cursor-pointer"
+                [ngClass]="isDemoSelected('facilities@nigson.com')
+                  ? 'bg-zinc-950 text-white'
+                  : 'bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200'"
+              >
+                Facility Manager
+              </button>
+              <button
+                type="button"
+                (click)="fillDemo('user@nigson.com')"
+                class="py-2 px-2.5 text-[11px] font-semibold rounded text-center transition-colors cursor-pointer"
+                [ngClass]="isDemoSelected('user@nigson.com')
+                  ? 'bg-zinc-950 text-white'
+                  : 'bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200'"
+              >
+                Standard User
               </button>
             </div>
           </div>
 
+          <div *ngIf="errorMessage()" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+            {{ errorMessage() }}
+          </div>
+
           <form (ngSubmit)="handleLogin()" class="space-y-4 text-xs font-medium text-zinc-700">
             <div>
-              <label class="block uppercase tracking-wider text-zinc-400 mb-1">Admin Email Address</label>
+              <label class="block uppercase tracking-wider text-zinc-400 mb-1">Admin / Staff Email Address</label>
               <input
                 type="email"
                 required
                 [(ngModel)]="email"
                 name="email"
-                placeholder="admin@nigson.com"
+                placeholder="admin@nigson.com or user@nigson.com"
                 class="w-full border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs outline-none focus:border-red-600 focus:bg-white rounded"
               />
             </div>
@@ -91,17 +150,21 @@ import { LogoComponent } from '../../components/logo/logo.component';
                 required
                 [(ngModel)]="password"
                 name="password"
-                placeholder="••••••••••••"
+                placeholder="••••••••"
                 class="w-full border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs outline-none focus:border-red-600 focus:bg-white rounded"
               />
             </div>
 
             <button
               type="submit"
-              class="btn-sweep w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-widest rounded transition-all"
+              class="btn-sweep w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-widest rounded transition-all cursor-pointer"
             >
               Authenticate &amp; Enter Console
             </button>
+
+            <p class="text-[11px] text-zinc-400 text-center pt-1">
+              Staff accounts created in Admin → Users, Roles &amp; Permissions can also sign in with password <code class="font-mono text-zinc-600">admin123</code>.
+            </p>
           </form>
         </div>
       </div>
@@ -112,16 +175,26 @@ export class LoginComponent {
   router = inject(Router);
   authService = inject(AuthService);
 
-  email = 'admin@nigson.com';
-  password = '••••••••••••';
+  email = 'ijeoma.odunukwe@nigson.com';
+  password = 'admin123';
+  errorMessage = signal<string | null>(null);
   year = new Date().getFullYear();
 
-  fillDemo() {
-    this.email = 'admin@nigson.com';
+  isDemoSelected(demoEmail: string): boolean {
+    return (this.email || '').trim().toLowerCase() === demoEmail.toLowerCase();
+  }
+
+  fillDemo(email: string = 'ijeoma.odunukwe@nigson.com') {
+    this.email = email;
     this.password = 'admin123';
+    this.errorMessage.set(null);
   }
 
   handleLogin() {
-    this.authService.login(this.email);
+    this.errorMessage.set(null);
+    const result = this.authService.authenticate(this.email, this.password);
+    if (!result.ok) {
+      this.errorMessage.set(result.error || 'Authentication failed.');
+    }
   }
 }

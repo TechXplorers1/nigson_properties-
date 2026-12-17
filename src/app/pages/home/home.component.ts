@@ -767,11 +767,23 @@ export class HomeComponent {
   }
 
   // Exclusively 6 premier showcase residences, 2 flagship master developments, and 3 premier short-stay suites for the Home Page
-  allProperties = properties.slice(0, 6);
-  allProjects = projects.slice(0, 2);
-  allSuites = suites.slice(0, 3);
+  get allProperties(): Property[] {
+    const published = properties.filter(p => p.isPublished !== false);
+    const featured = published.filter(p => p.isFeatured);
+    return featured.length > 0 ? featured : published.slice(0, 6);
+  }
 
-  tabs: (string | Category)[] = ['All Residences', 'Smart Terraces', 'Luxury Villas'];
+  get allProjects(): Project[] {
+    return projects.filter(p => p.isPublished !== false).slice(0, 2);
+  }
+
+  get allSuites(): Suite[] {
+    return suites.filter(s => s.isPublished !== false).slice(0, 3);
+  }
+
+  get tabs(): (string | Category)[] {
+    return ['All Residences', ...Array.from(new Set(this.allProperties.map(p => p.category)))];
+  }
   activeTab = signal<string>('All Residences');
   activeService = signal<number>(0);
   quickImgIdx = 0;

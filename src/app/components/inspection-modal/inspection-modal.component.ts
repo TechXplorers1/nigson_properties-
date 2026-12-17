@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalService } from '../../services/modal.service';
+import { AnalyticsService } from '../../services/analytics.service';
 import { properties, Property, addLead } from '../../models/data';
 import { LogoComponent } from '../logo/logo.component';
 
@@ -66,10 +67,34 @@ import { LogoComponent } from '../logo/logo.component';
               name="propId"
               class="w-full border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-sm outline-none focus:border-red-600 focus:bg-white"
             >
-              <option *ngFor="let p of allProperties" [value]="p.id">
+              <option *ngFor="let p of publishedProperties" [value]="p.id">
                 {{ p.title }} — {{ p.location }}
               </option>
             </select>
+          </div>
+
+          <div>
+            <label class="block text-[0.68rem] font-semibold uppercase tracking-[0.25em] text-zinc-500 mb-1.5">
+              Inspection Format
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                (click)="tourType.set('person')"
+                class="py-2 px-3 border text-xs font-semibold rounded transition-colors cursor-pointer"
+                [ngClass]="tourType() === 'person' ? 'bg-zinc-950 text-white border-zinc-950' : 'bg-zinc-50 text-zinc-600 border-zinc-300 hover:bg-zinc-100'"
+              >
+                In-Person VIP Tour
+              </button>
+              <button
+                type="button"
+                (click)="tourType.set('virtual')"
+                class="py-2 px-3 border text-xs font-semibold rounded transition-colors cursor-pointer"
+                [ngClass]="tourType() === 'virtual' ? 'bg-zinc-950 text-white border-zinc-950' : 'bg-zinc-50 text-zinc-600 border-zinc-300 hover:bg-zinc-100'"
+              >
+                4K Live Virtual Tour
+              </button>
+            </div>
           </div>
 
           <div>
@@ -146,9 +171,10 @@ import { LogoComponent } from '../logo/logo.component';
 })
 export class InspectionModalComponent {
   modalService = inject(ModalService);
+  analyticsService = inject(AnalyticsService);
   allProperties = properties;
 
-  selectedPropId = properties[0].id;
+  selectedPropId = properties[0]?.id || '';
   datetime = '';
   clientName = '';
   email = '';
@@ -156,11 +182,23 @@ export class InspectionModalComponent {
   tourType = signal<'person' | 'virtual'>('person');
   submitted = signal(false);
 
+  get publishedProperties(): Property[] {
+    return this.allProperties.filter(p => p.isPublished !== false);
+  }
+
   constructor() {
-    // Sync with modal service property if provided
-    if (this.modalService.selectedProperty()) {
-      this.selectedPropId = this.modalService.selectedProperty()!.id;
-    }
+    effect(() => {
+      const isOpen = this.modalService.inspectionOpen();
+      const targetProp = this.modalService.selectedProperty();
+      if (isOpen) {
+        this.submitted.set(false);
+        if (targetProp) {
+          this.selectedPropId = targetProp.id;
+        } else if (!this.publishedProperties.some(p => p.id === this.selectedPropId)) {
+          this.selectedPropId = this.publishedProperties[0]?.id || '';
+        }
+      }
+    });
   }
 
   getSelectedPropertyTitle(): string {
@@ -188,6 +226,11 @@ export class InspectionModalComponent {
       notes: `VIP private viewing requested for ${this.getSelectedPropertyTitle()} (${this.tourType() === 'person' ? 'In-Person' : '4K Virtual'}). Preferred slot: ${this.datetime || 'Immediate confirmation'}.`,
       source: 'Website Inspection Scheduler'
     });
+    this.analyticsService.track('inspection_requested', {
+      property: this.getSelectedPropertyTitle(),
+      tourType: this.tourType()
+    });
+    this.analyticsService.track('lead_submitted', { source: 'inspection_modal' });
     this.submitted.set(true);
   }
 }

@@ -6,6 +6,11 @@ export const COMPANY_HOURS = "Monday–Friday, 9:00 AM–5:00 PM";
 
 export type Category = "Waterfront Penthouses" | "Smart Terraces" | "Luxury Villas";
 
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
 export interface FloorPlan {
   level: string;
   name: string;
@@ -39,6 +44,10 @@ export interface Property {
   highlights?: { label: string; value: string }[];
   completionDate?: string;
   travelTimes?: { place: string; time: string }[];
+  videoUrl?: string;
+  isFeatured?: boolean;
+  isPublished?: boolean;
+  coordinates?: Coordinates;
   customizedInAdmin?: boolean;
 }
 
@@ -52,6 +61,9 @@ export const properties: Property[] = [
     location: "Lekki (Ologolo)",
     address: "Opposite Whitesand Beach Estate, Ologolo, Lekki, Lagos",
     status: "Ready for Handover",
+    isFeatured: true,
+    isPublished: true,
+    coordinates: { lat: 6.4337, lng: 3.5326 },
     beds: 5,
     baths: 6,
     size: 520,
@@ -111,6 +123,9 @@ export const properties: Property[] = [
     location: "Lekki (Aro-Ologolo)",
     address: "Fatai Bankole Street, Aro-Ologolo, Lekki, Lagos",
     status: "Ready for Handover",
+    isFeatured: true,
+    isPublished: true,
+    coordinates: { lat: 6.4315, lng: 3.5355 },
     beds: 5,
     baths: 6,
     size: 550,
@@ -267,6 +282,9 @@ export const properties: Property[] = [
     location: "Banana Island",
     address: "Zone A, Ocean Parade, Banana Island, Ikoyi, Lagos",
     status: "Ready for Handover",
+    isFeatured: true,
+    isPublished: true,
+    coordinates: { lat: 6.4651, lng: 3.4519 },
     beds: 3,
     baths: 4,
     size: 420,
@@ -343,6 +361,9 @@ export interface Project {
   outdoorDetail?: string[];
   neighborhoodDetail?: string[];
   driveLink?: string;
+  videoUrl?: string;
+  isPublished?: boolean;
+  coordinates?: Coordinates;
 }
 
 export const projects: Project[] = [
@@ -586,6 +607,9 @@ export interface Suite {
   cancellationPolicy?: SuiteCancellationPolicy;
   detailedRules?: SuiteDetailedRules;
   blockedDates?: BlockedDateRange[];
+  videoUrl?: string;
+  isPublished?: boolean;
+  coordinates?: Coordinates;
   customizedInAdmin?: boolean;
   reviews: { name: string; title: string; rating: number; date: string; comment: string }[];
 }
@@ -1954,6 +1978,7 @@ export interface AppUser {
   joinedDate: string;
   lastLogin: string;
   avatarColor?: string;
+  password?: string;
 }
 
 export interface PermissionItem {
@@ -2141,6 +2166,145 @@ export function persistAuditLogs(list: AuditLogItem[]): void {
   }
 }
 
+export function appendAuditLog(entry: Omit<AuditLogItem, 'id' | 'timestamp'> & { id?: string; timestamp?: string }): AuditLogItem {
+  const item: AuditLogItem = {
+    id: entry.id || `log-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    timestamp: entry.timestamp || new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+    actor: entry.actor,
+    role: entry.role,
+    action: entry.action,
+    target: entry.target,
+    ipAddress: entry.ipAddress,
+    status: entry.status
+  };
+  auditLogs.unshift(item);
+  persistAuditLogs(auditLogs);
+  return item;
+}
+
+export interface SuiteAvailabilityConflict {
+  source: 'blocked' | 'booking';
+  startDate: string;
+  endDate: string;
+  reason: string;
+}
+
+export function parseBookingDate(value?: string): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return trimmed;
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const year = parsed.getFullYear();
+  const month = String(parsed.getMonth() + 1).padStart(2, '0');
+  const day = String(parsed.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function datesOverlap(startA: string, endA: string, startB: string, endB: string): boolean {
+  return startA < endB && endA > startB;
+}
+
+export function calculateNights(checkIn?: string, checkOut?: string): number {
+  const startIso = parseBookingDate(checkIn);
+  const endIso = parseBookingDate(checkOut);
+  if (!startIso || !endIso) return 0;
+  const diffMs = new Date(`${endIso}T00:00:00`).getTime() - new Date(`${startIso}T00:00:00`).getTime();
+  return Math.max(0, Math.round(diffMs / 86400000));
+}
+
+function bookingMatchesSuite(lead: Lead, suite: Suite): boolean {
+  if (lead.type !== 'Booking Details' || !lead.property) return false;
+  const leadProp = lead.property.toLowerCase();
+  const suiteName = suite.name.toLowerCase();
+  const suiteId = suite.id.toLowerCase();
+  return leadProp === suiteName || leadProp.includes(suiteName) || suiteName.includes(leadProp) || leadProp.includes(suiteId);
+}
+
+export function getSuiteReservedWindows(suite: Suite): { startDate: string; endDate: string; label: string; source: 'blocked' | 'booking' }[] {
+  const windows: { startDate: string; endDate: string; label: string; source: 'blocked' | 'booking' }[] = [];
+  for (const b of suite.blockedDates || []) {
+    const s = parseBookingDate(b.startDate);
+    const e = parseBookingDate(b.endDate);
+    if (s && e) {
+      windows.push({
+        startDate: s,
+        endDate: e,
+        label: b.reason || 'Unavailable / Scheduled Hold',
+        source: 'blocked'
+      });
+    }
+  }
+  for (const ld of leads) {
+    if (!bookingMatchesSuite(ld, suite)) continue;
+    if (ld.checkInStatus === 'Cancelled' || ld.checkInStatus === 'Checked Out') continue;
+    const s = parseBookingDate(ld.checkIn);
+    const e = parseBookingDate(ld.checkOut);
+    if (s && e && e > s) {
+      windows.push({
+        startDate: s,
+        endDate: e,
+        label: 'Confirmed Reservation',
+        source: 'booking'
+      });
+    }
+  }
+  return windows;
+}
+
+export function getSuiteBookingConflicts(suite: Suite, checkIn?: string, checkOut?: string): SuiteAvailabilityConflict[] {
+  const startIso = parseBookingDate(checkIn);
+  const endIso = parseBookingDate(checkOut);
+  if (!startIso || !endIso || endIso <= startIso) return [];
+  return getSuiteReservedWindows(suite)
+    .filter(w => datesOverlap(startIso, endIso, w.startDate, w.endDate))
+    .map(w => ({
+      source: w.source,
+      startDate: w.startDate,
+      endDate: w.endDate,
+      reason: w.label
+    }));
+}
+
+export function isSuiteAvailable(suite: Suite, checkIn?: string, checkOut?: string): boolean {
+  if (suite.isPublished === false) return false;
+  if (!checkIn || !checkOut) return true;
+  const startIso = parseBookingDate(checkIn);
+  const endIso = parseBookingDate(checkOut);
+  if (!startIso || !endIso || endIso <= startIso) return true;
+  return getSuiteBookingConflicts(suite, startIso, endIso).length === 0;
+}
+
+export function resolveLocationCoordinates(
+  location?: string,
+  address?: string,
+  explicit?: Coordinates
+): { lat: number; lng: number; district: string } {
+  if (explicit && Number.isFinite(explicit.lat) && Number.isFinite(explicit.lng)) {
+    return { lat: explicit.lat, lng: explicit.lng, district: location || address || 'Lagos, Nigeria' };
+  }
+  const haystack = `${location || ''} ${address || ''}`.toLowerCase();
+  if (haystack.includes('banana')) return { lat: 6.4651, lng: 3.4519, district: 'Banana Island, Ikoyi' };
+  if (haystack.includes('benson') || haystack.includes('ikoyi') || haystack.includes('kingsway') || haystack.includes('alexander')) {
+    return { lat: 6.4549, lng: 3.4346, district: 'Ikoyi, Lagos' };
+  }
+  if (haystack.includes('eko atlantic')) return { lat: 6.4125, lng: 3.4090, district: 'Eko Atlantic City' };
+  if (haystack.includes('victoria island')) return { lat: 6.4281, lng: 3.4219, district: 'Victoria Island, Lagos' };
+  if (haystack.includes('osapa')) return { lat: 6.4368, lng: 3.5162, district: 'Osapa London, Lekki' };
+  if (haystack.includes('fatai') || haystack.includes('aro')) return { lat: 6.4315, lng: 3.5355, district: 'Aro-Ologolo, Lekki' };
+  if (haystack.includes('ologolo') || haystack.includes('whitesand') || haystack.includes('white oaks')) {
+    return { lat: 6.4337, lng: 3.5326, district: 'Ologolo, Lekki' };
+  }
+  if (haystack.includes('ibeju')) return { lat: 6.4698, lng: 3.7418, district: 'Ibeju-Lekki Corridor' };
+  if (haystack.includes('lekki phase 1') || haystack.includes('oladimeji') || haystack.includes('admiralty')) {
+    return { lat: 6.4474, lng: 3.4723, district: 'Lekki Phase 1, Lagos' };
+  }
+  if (haystack.includes('abuja') || haystack.includes('maitama')) return { lat: 9.0820, lng: 7.4951, district: 'Maitama, Abuja' };
+  return { lat: 6.4474, lng: 3.4723, district: location || 'Lagos, Nigeria' };
+}
+
 // Hydrate initial arrays from localStorage if present
 if (typeof window !== 'undefined') {
   const storedP = loadStored<Property>(STORAGE_KEY_PROPS);
@@ -2169,7 +2333,10 @@ if (typeof window !== 'undefined') {
           g => !(def.id === 'opposite-whitesand-residence' && (g === '/assets/whitesand-2.jpg' || g === '/assets/whitesand-4.jpg'))
         );
         return {
+          ...def,
           ...p,
+          isFeatured: p.isFeatured ?? def.isFeatured,
+          isPublished: p.isPublished ?? def.isPublished ?? true,
           gallery: p.customizedInAdmin
             ? existing
             : Array.from(new Set([...existing, ...def.gallery]))
@@ -2250,9 +2417,23 @@ if (typeof window !== 'undefined') {
   }
   const storedU = loadStored<AppUser>(STORAGE_KEY_USERS);
   if (storedU) {
-    const staffOnly = storedU.filter(u => (u.role as string) !== 'Verified Private Investor');
-    users.splice(0, users.length, ...(staffOnly.length ? staffOnly : initialUsers));
-    if (staffOnly.length !== storedU.length) {
+    const staffOnly = storedU
+      .filter(u => (u.role as string) !== 'Verified Private Investor')
+      .map(u => ({ ...u, email: (u.email || '').trim() }));
+    const existingEmails = new Set(staffOnly.map(u => u.email.toLowerCase()));
+    const mergedUsers = [...staffOnly];
+    let changed = staffOnly.length !== storedU.length;
+
+    for (const def of initialUsers) {
+      if (!existingEmails.has(def.email.toLowerCase())) {
+        mergedUsers.push({ ...def });
+        existingEmails.add(def.email.toLowerCase());
+        changed = true;
+      }
+    }
+
+    users.splice(0, users.length, ...(mergedUsers.length ? mergedUsers : initialUsers));
+    if (changed) {
       persistUsers(users);
     }
   }
@@ -2262,6 +2443,12 @@ if (typeof window !== 'undefined') {
       const { investor: _removed, ...rest } = p as PermissionItem & { investor?: boolean };
       return rest as PermissionItem;
     });
+    const permIds = new Set(sanitized.map(p => p.id));
+    for (const defPerm of initialPermissions) {
+      if (!permIds.has(defPerm.id)) {
+        sanitized.push({ ...defPerm });
+      }
+    }
     permissions.splice(0, permissions.length, ...sanitized);
     persistPermissions(permissions);
   }

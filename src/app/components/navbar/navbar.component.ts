@@ -54,7 +54,7 @@ import { filter } from 'rxjs';
             class="btn-sweep px-5 py-2 text-[11px] uppercase tracking-[0.16em] font-semibold rounded transition-all shadow-sm flex items-center justify-center"
             [ngClass]="(isScrolled() || !isHomePage()) ? 'bg-zinc-950 text-white hover:bg-red-600' : 'bg-white text-zinc-950 hover:bg-red-600 hover:text-white'"
           >
-            Admin Login
+            Sign In
           </a>
 
           <!-- CASE 2: When user is LOGGED IN -> Show User Profile Button with Dropdown -->
@@ -184,7 +184,7 @@ import { filter } from 'rxjs';
               (click)="mobileOpen.set(false)"
               class="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs tracking-widest uppercase rounded text-center block transition-colors"
             >
-              Admin Login
+              Sign In
             </a>
           </ng-container>
 

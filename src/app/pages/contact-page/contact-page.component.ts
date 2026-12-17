@@ -3,13 +3,15 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SubpageHeroComponent } from '../../components/subpage-hero/subpage-hero.component';
+import { LocationMapComponent } from '../../components/location-map/location-map.component';
 import { waLink, addLead } from '../../models/data';
 import { CmsService } from '../../services/cms.service';
+import { AnalyticsService } from '../../services/analytics.service';
 
 @Component({
   selector: 'app-contact-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, SubpageHeroComponent],
+  imports: [CommonModule, FormsModule, SubpageHeroComponent, LocationMapComponent],
   template: `
     <div class="min-h-dvh bg-white text-zinc-900 font-sans flex flex-col">
       <div *ngIf="cmsService.isSectionVisible('contact', 'hero')">
@@ -104,6 +106,13 @@ import { CmsService } from '../../services/cms.service';
                 WhatsApp Us Now
               </a>
             </div>
+
+            <!-- Corporate Headquarters Map -->
+            <app-location-map
+              [title]="cms.office.headquartersTitle"
+              [address]="cms.office.addressLine1 + ', ' + cms.office.addressLine2"
+              location="Lekki Phase 1, Lagos"
+            ></app-location-map>
           </div>
 
           <!-- Right Column: Property Inquiry Form (BRD Section 14) -->
@@ -243,6 +252,7 @@ import { CmsService } from '../../services/cms.service';
 })
 export class ContactPageComponent {
   cmsService = inject(CmsService);
+  analyticsService = inject(AnalyticsService);
   get cms() {
     return this.cmsService.cmsData().contact;
   }
@@ -291,6 +301,7 @@ export class ContactPageComponent {
       notes: this.message ? this.message.trim() : `Inquiry Type: ${this.inquiryType}. Preferred Date: ${this.preferredInspectionDate || 'Flexible'}.`,
       source: 'Contact Us Inquiry Form'
     });
+    this.analyticsService.track('lead_submitted', { source: 'contact_page', type: leadType });
     this.submitted.set(true);
   }
 }

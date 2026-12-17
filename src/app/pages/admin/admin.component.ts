@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
+import { AnalyticsService } from '../../services/analytics.service';
 import { LogoComponent } from '../../components/logo/logo.component';
 import {
   properties, Property, Category,
@@ -82,6 +83,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               <div class="space-y-3">
                 <!-- 1. Executive Overview -->
                 <button
+                  *ngIf="canAccessModule('overview')"
                   type="button"
                   (click)="selectModule('overview')"
                   class="w-full text-left transition-all duration-200 cursor-pointer select-none"
@@ -103,6 +105,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                 <!-- 2. Property Management -->
                 <button
+                  *ngIf="canAccessModule('properties')"
                   type="button"
                   (click)="selectModule('properties')"
                   class="w-full text-left transition-all duration-200 cursor-pointer select-none"
@@ -132,6 +135,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                 <!-- 3. Project Developments -->
                 <button
+                  *ngIf="canAccessModule('projects')"
                   type="button"
                   (click)="selectModule('projects')"
                   class="w-full text-left transition-all duration-200 cursor-pointer select-none"
@@ -162,6 +166,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                 <!-- 4. Short-Stay Bookings -->
                 <button
+                  *ngIf="canAccessModule('shortstay')"
                   type="button"
                   (click)="selectModule('shortstay')"
                   class="w-full text-left transition-all duration-200 cursor-pointer select-none"
@@ -191,6 +196,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                 <!-- 5. Lead Management -->
                 <button
+                  *ngIf="canAccessModule('leads')"
                   type="button"
                   (click)="selectModule('leads')"
                   class="w-full text-left transition-all duration-200 cursor-pointer select-none"
@@ -222,6 +228,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                 <!-- 6. Users, Roles & Permissions -->
                 <button
+                  *ngIf="canAccessModule('users')"
                   type="button"
                   (click)="selectModule('users')"
                   class="w-full text-left transition-all duration-200 cursor-pointer select-none"
@@ -251,6 +258,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                 <!-- 7. Content Management -->
                 <button
+                  *ngIf="canAccessModule('content')"
                   type="button"
                   (click)="selectModule('content')"
                   class="w-full text-left transition-all duration-200 cursor-pointer select-none"
@@ -285,11 +293,11 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               <div class="p-3 bg-zinc-50 rounded-xl border border-zinc-200/80 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                   <span class="w-8 h-8 rounded-full bg-red-600 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-sm">
-                    EA
+                    {{ authService.currentUser()?.initials || 'EA' }}
                   </span>
                   <div class="min-w-0">
-                    <span class="text-xs font-bold text-zinc-950 block truncate">Executive Admin</span>
-                    <span class="text-[0.65rem] text-zinc-500 block truncate">System Director · RC 1894231</span>
+                    <span class="text-xs font-bold text-zinc-950 block truncate">{{ authService.currentUser()?.name || 'Executive Admin' }}</span>
+                    <span class="text-[0.65rem] text-zinc-500 block truncate">{{ authService.currentUser()?.userRole || 'Super Admin' }} · RC 1894231</span>
                   </div>
                 </div>
               </div>
@@ -382,6 +390,44 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
             </div>
 
+            <!-- Phase 1 Conversion Funnel & Traffic Metrics -->
+            <div class="bg-white rounded-2xl border border-zinc-200 p-5 shadow-xs">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-zinc-100">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-red-600 block">Phase 1 Funnel Telemetry</span>
+                  <h4 class="font-serif text-base font-bold text-zinc-950 mt-0.5">Inquiry, Viewing &amp; Booking Conversion Funnel</h4>
+                </div>
+                <span class="text-[11px] text-zinc-500 font-medium">Persisted funnel &amp; CRM conversion metrics</span>
+              </div>
+              <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Page Views</span>
+                  <p class="font-sans font-bold text-lg text-zinc-950 mt-1 tabular-nums">{{ analytics.summary().pageViews | number }}</p>
+                  <span class="text-[11px] text-zinc-500 block mt-0.5">{{ analytics.summary().listingViews | number }} listing views</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Viewing Requests</span>
+                  <p class="font-sans font-bold text-lg text-zinc-950 mt-1 tabular-nums">{{ getViewingRequestsCount() }}</p>
+                  <span class="text-[11px] text-zinc-500 block mt-0.5">In-Person &amp; 4K Virtual</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">WhatsApp / Dossiers</span>
+                  <p class="font-sans font-bold text-lg text-zinc-950 mt-1 tabular-nums">{{ analytics.summary().whatsappClicks + getDossierRequestsCount() }}</p>
+                  <span class="text-[11px] text-zinc-500 block mt-0.5">{{ analytics.summary().whatsappClicks }} WhatsApp · {{ getDossierRequestsCount() }} Dossiers</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Short-Stay Bookings</span>
+                  <p class="font-sans font-bold text-lg text-emerald-700 mt-1 tabular-nums">{{ getConfirmedBookingsCount() }}</p>
+                  <span class="text-[11px] text-zinc-500 block mt-0.5">Confirmed / Checked In</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-red-50/60 border border-red-200/70 col-span-2 lg:col-span-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-red-700 block">Hospitality Revenue</span>
+                  <p class="font-sans font-bold text-lg text-red-700 mt-1 tabular-nums">{{ naira(getShortStayPipelineValue()) }}</p>
+                  <span class="text-[11px] text-red-600/80 block mt-0.5">{{ getLeadConversionRate() }}% scheduled / closed</span>
+                </div>
+              </div>
+            </div>
+
             <!-- Quick Jump Panels -->
             <div class="grid md:grid-cols-2 gap-6">
               <!-- Recent VIP Leads Summary -->
@@ -449,6 +495,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   {{ allProps.length }} Total Residences
                 </span>
                 <button
+                  *ngIf="hasPerm('p2')"
                   (click)="addNewProperty()"
                   class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-colors cursor-pointer flex items-center gap-1.5"
                 >
@@ -459,7 +506,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
             </div>
 
             <!-- Search and Filter Bar -->
-            <div class="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center bg-white p-4 rounded-xl border border-zinc-200">
+            <div class="flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center bg-white p-4 rounded-xl border border-zinc-200">
               <div class="flex-1 max-w-md relative">
                 <input
                   type="text"
@@ -473,8 +520,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 </svg>
               </div>
 
-              <!-- Category Pills -->
-              <div class="flex flex-wrap gap-2">
+              <!-- Category & Visibility Pills -->
+              <div class="flex flex-wrap items-center gap-2">
                 <button
                   *ngFor="let cat of propCategories"
                   (click)="selectedPropCategory.set(cat)"
@@ -483,15 +530,39 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 >
                   {{ cat }}
                 </button>
+                <span class="text-zinc-300 px-1">|</span>
+                <button
+                  *ngFor="let vis of ['All', 'Published', 'Retired']"
+                  type="button"
+                  (click)="selectedPropVisibility.set(vis)"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                  [ngClass]="selectedPropVisibility() === vis ? 'bg-red-600 text-white shadow-sm' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+                >
+                  {{ vis }}
+                </button>
               </div>
             </div>
 
             <!-- Properties Grid -->
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div *ngFor="let p of filteredProps()" class="border border-zinc-200 rounded-2xl p-5 flex flex-col justify-between bg-white shadow-sm hover:shadow-md transition-shadow">
+              <div *ngFor="let p of filteredProps()" class="border border-zinc-200 rounded-2xl p-5 flex flex-col justify-between bg-white shadow-sm hover:shadow-md transition-shadow" [class.opacity-75]="p.isPublished === false">
                 <div>
                   <div class="aspect-[16/10] rounded-xl overflow-hidden bg-zinc-950 mb-3.5 relative">
                     <img [src]="p.image" [alt]="p.title" class="w-full h-full object-cover" />
+                    <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                      <span
+                        class="px-2 py-0.5 rounded-full text-[0.58rem] font-bold uppercase tracking-wider shadow-sm"
+                        [ngClass]="p.isPublished === false ? 'bg-zinc-900 text-amber-300' : 'bg-emerald-600 text-white'"
+                      >
+                        {{ p.isPublished === false ? 'Retired' : 'Published' }}
+                      </span>
+                      <span *ngIf="p.isFeatured" class="px-2 py-0.5 rounded-full text-[0.58rem] font-bold uppercase tracking-wider bg-amber-400 text-zinc-950 shadow-sm">
+                        Featured
+                      </span>
+                      <span *ngIf="p.videoUrl" class="px-2 py-0.5 rounded-full text-[0.58rem] font-bold uppercase tracking-wider bg-red-600 text-white shadow-sm">
+                        Video
+                      </span>
+                    </div>
                     <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[0.62rem] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-sm">
                       {{ p.category }}
                     </span>
@@ -506,16 +577,42 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   <p class="font-sans font-bold text-base text-red-600 mt-2.5 tabular-nums">{{ naira(p.price) }}</p>
                 </div>
 
-                <div class="mt-4 pt-3.5 border-t border-zinc-100 flex items-center justify-between gap-2">
-                  <button
-                    (click)="toggleStatus(p)"
-                    class="px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
-                    [ngClass]="p.status === 'Ready for Handover' ? 'bg-zinc-950 text-white' : 'bg-red-50 text-red-700 border border-red-200'"
-                  >
-                    {{ p.status }}
-                  </button>
-                  <div class="flex items-center gap-3">
+                <div class="mt-4 pt-3.5 border-t border-zinc-100 space-y-2.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
                     <button
+                      *ngIf="hasPerm('p3')"
+                      type="button"
+                      (click)="toggleStatus(p)"
+                      class="px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
+                      [ngClass]="p.status === 'Ready for Handover' ? 'bg-zinc-950 text-white' : 'bg-red-50 text-red-700 border border-red-200'"
+                    >
+                      {{ p.status }}
+                    </button>
+                    <span *ngIf="!hasPerm('p3')" class="px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-wider rounded-lg bg-zinc-100 text-zinc-700">
+                      {{ p.status }}
+                    </span>
+                    <button
+                      *ngIf="hasPerm('p2')"
+                      type="button"
+                      (click)="togglePropertyPublished(p)"
+                      class="px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-wider rounded-lg border transition-colors cursor-pointer"
+                      [ngClass]="p.isPublished === false ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'"
+                    >
+                      {{ p.isPublished === false ? 'Publish' : 'Retire' }}
+                    </button>
+                    <button
+                      *ngIf="hasPerm('p3')"
+                      type="button"
+                      (click)="togglePropertyFeatured(p)"
+                      class="px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-wider rounded-lg border transition-colors cursor-pointer"
+                      [ngClass]="p.isFeatured ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-zinc-50 text-zinc-500 border-zinc-200 hover:bg-zinc-100'"
+                    >
+                      {{ p.isFeatured ? '★ Featured' : 'Feature' }}
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-end gap-3">
+                    <button
+                      *ngIf="hasPerm('p3')"
                       type="button"
                       (click)="editProperty(p)"
                       class="text-xs text-zinc-700 hover:text-zinc-950 font-semibold cursor-pointer"
@@ -525,7 +622,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                     <a [routerLink]="['/properties', p.id]" class="text-xs text-zinc-500 hover:text-zinc-950 font-semibold">
                       View →
                     </a>
-                    <button (click)="deleteProp(p.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer">
+                    <button *ngIf="hasPerm('p4')" type="button" (click)="deleteProp(p.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer">
                       Delete
                     </button>
                   </div>
@@ -535,7 +632,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
             <div *ngIf="filteredProps().length === 0" class="p-12 text-center bg-white rounded-2xl border border-zinc-200 text-zinc-400">
               <p class="font-serif text-lg text-zinc-800">No residences found matching "{{ propSearch() }}"</p>
-              <button (click)="propSearch.set(''); selectedPropCategory.set('All')" class="mt-2 text-xs text-red-600 hover:underline font-bold cursor-pointer">
+              <button (click)="propSearch.set(''); selectedPropCategory.set('All'); selectedPropVisibility.set('All')" class="mt-2 text-xs text-red-600 hover:underline font-bold cursor-pointer">
                 Clear Filters
               </button>
             </div>
@@ -554,6 +651,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   {{ allProjects.length }} Total Projects
                 </span>
                 <button
+                  *ngIf="hasPerm('p6')"
                   (click)="proposeProject()"
                   class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-colors cursor-pointer flex items-center gap-1.5"
                 >
@@ -598,11 +696,21 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 >
                   {{ cat === 'All' ? 'All Categories' : cat }}
                 </button>
+                <span class="text-zinc-300 px-1">|</span>
+                <button
+                  type="button"
+                  *ngFor="let vis of ['All', 'Published', 'Retired']"
+                  (click)="selectedProjVisibility.set(vis)"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                  [ngClass]="selectedProjVisibility() === vis ? 'bg-emerald-700 text-white shadow-sm' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+                >
+                  {{ vis }}
+                </button>
               </div>
             </div>
 
             <div class="grid md:grid-cols-2 gap-6">
-              <div *ngFor="let pr of filteredProjects()" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4 hover:shadow-md transition-shadow">
+              <div *ngFor="let pr of filteredProjects()" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4 hover:shadow-md transition-shadow" [class.opacity-75]="pr.isPublished === false">
                 <div class="aspect-[16/9] rounded-xl overflow-hidden bg-zinc-950 relative">
                   <img [src]="pr.image" [alt]="pr.name" class="w-full h-full object-cover" />
                   <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[0.68rem] font-bold uppercase tracking-wider shadow-sm"
@@ -615,6 +723,17 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   <span class="absolute bottom-3 left-3 px-2.5 py-0.5 rounded text-[0.65rem] font-bold bg-black/75 backdrop-blur text-white uppercase tracking-wider border border-white/10">
                     {{ pr.category }}
                   </span>
+                  <div class="absolute bottom-3 right-3 flex items-center gap-1.5">
+                    <span *ngIf="pr.videoUrl" class="px-2 py-0.5 rounded text-[0.62rem] font-bold bg-red-600 text-white uppercase tracking-wider">
+                      Video
+                    </span>
+                    <span
+                      class="px-2 py-0.5 rounded text-[0.62rem] font-bold uppercase tracking-wider"
+                      [ngClass]="pr.isPublished === false ? 'bg-zinc-900 text-amber-300' : 'bg-white/95 text-zinc-900'"
+                    >
+                      {{ pr.isPublished === false ? 'Retired' : 'Published' }}
+                    </span>
+                  </div>
                 </div>
 
                 <div class="flex items-start justify-between gap-3">
@@ -638,8 +757,18 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                 <div class="pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
                   <span>Target: <strong class="text-zinc-900">{{ pr.handover }}</strong></span>
-                  <div class="flex items-center gap-3">
+                  <div class="flex flex-wrap items-center gap-3">
                     <button
+                      *ngIf="hasPerm('p6')"
+                      type="button"
+                      (click)="toggleProjectPublished(pr)"
+                      class="px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider rounded border cursor-pointer"
+                      [ngClass]="pr.isPublished === false ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-zinc-50 text-zinc-600 border-zinc-200'"
+                    >
+                      {{ pr.isPublished === false ? 'Publish' : 'Retire' }}
+                    </button>
+                    <button
+                      *ngIf="hasPerm('p6')"
                       type="button"
                       (click)="editProject(pr)"
                       class="text-xs text-zinc-700 hover:text-zinc-950 font-semibold cursor-pointer"
@@ -649,7 +778,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                     <a [routerLink]="['/projects', pr.id]" class="text-zinc-600 hover:text-zinc-950 font-semibold">
                       Live Project →
                     </a>
-                    <button (click)="deleteProject(pr.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer">
+                    <button *ngIf="hasPerm('p6')" type="button" (click)="deleteProject(pr.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer">
                       Delete
                     </button>
                   </div>
@@ -679,6 +808,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
               <div class="flex flex-wrap items-center gap-2.5">
                 <button
+                  *ngIf="hasPerm('p9') || hasPerm('p12')"
                   type="button"
                   (click)="openLogLeadModal('Booking Details')"
                   class="px-4 py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-colors cursor-pointer"
@@ -686,6 +816,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   + Walk-In Booking
                 </button>
                 <button
+                  *ngIf="hasPerm('p10')"
                   type="button"
                   (click)="addSuite()"
                   class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-colors cursor-pointer flex items-center gap-1.5"
@@ -774,14 +905,35 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   >
                     {{ loc }}
                   </button>
+                  <span class="text-zinc-300 px-1">|</span>
+                  <button
+                    type="button"
+                    *ngFor="let vis of ['All', 'Published', 'Retired']"
+                    (click)="selectedSuiteVisibility.set(vis)"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                    [ngClass]="selectedSuiteVisibility() === vis ? 'bg-red-600 text-white shadow-sm' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+                  >
+                    {{ vis }}
+                  </button>
                 </div>
               </div>
 
               <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                <div *ngFor="let st of filteredSuites()" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
+                <div *ngFor="let st of filteredSuites()" class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition-shadow" [class.opacity-75]="st.isPublished === false">
                   <div class="space-y-4">
                     <div class="aspect-[16/9] rounded-xl overflow-hidden bg-zinc-950 relative">
                       <img [src]="st.image" [alt]="st.name" class="w-full h-full object-cover" />
+                      <div class="absolute top-3 left-3 flex flex-wrap gap-1">
+                        <span
+                          class="px-2 py-0.5 rounded-full text-[0.6rem] font-bold uppercase tracking-wider shadow-sm"
+                          [ngClass]="st.isPublished === false ? 'bg-zinc-900 text-amber-300' : 'bg-emerald-600 text-white'"
+                        >
+                          {{ st.isPublished === false ? 'Retired' : 'Published' }}
+                        </span>
+                        <span *ngIf="st.videoUrl" class="px-2 py-0.5 rounded-full text-[0.6rem] font-bold uppercase tracking-wider bg-red-600 text-white shadow-sm">
+                          Video
+                        </span>
+                      </div>
                       <span
                         class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold text-white shadow-sm"
                         [ngClass]="getSuiteBadgeClass(st)"
@@ -808,8 +960,18 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   </div>
 
                   <div class="pt-3.5 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
-                    <div class="flex items-center gap-3 shrink-0">
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                       <button
+                        *ngIf="hasPerm('p10')"
+                        type="button"
+                        (click)="toggleSuitePublished(st)"
+                        class="px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider rounded border cursor-pointer"
+                        [ngClass]="st.isPublished === false ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-zinc-50 text-zinc-600 border-zinc-200'"
+                      >
+                        {{ st.isPublished === false ? 'Publish' : 'Retire' }}
+                      </button>
+                      <button
+                        *ngIf="hasPerm('p10')"
                         type="button"
                         (click)="editSuite(st)"
                         class="text-xs text-zinc-700 hover:text-zinc-950 font-semibold cursor-pointer whitespace-nowrap"
@@ -819,7 +981,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       <a [routerLink]="['/short-stay', st.id]" class="text-zinc-600 hover:text-zinc-950 font-semibold whitespace-nowrap">
                         Live Suite Page →
                       </a>
-                      <button (click)="deleteSuite(st.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer whitespace-nowrap">
+                      <button *ngIf="hasPerm('p10')" type="button" (click)="deleteSuite(st.id)" class="text-xs text-red-600 hover:underline font-semibold cursor-pointer whitespace-nowrap">
                         Delete
                       </button>
                     </div>
@@ -905,7 +1067,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                           <select
                             [ngModel]="getEffectiveCheckInStatus(bk)"
                             (ngModelChange)="updateBookingCheckInStatus(bk, $event)"
-                            class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-zinc-200 bg-white outline-none focus:border-red-600 cursor-pointer"
+                            [disabled]="!hasPerm('p9')"
+                            class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-zinc-200 bg-white outline-none focus:border-red-600 cursor-pointer disabled:opacity-60"
                           >
                             <option value="Awaiting Arrival">Awaiting Arrival</option>
                             <option value="Checked In">Checked In</option>
@@ -917,7 +1080,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                           <select
                             [ngModel]="getEffectiveDepositStatus(bk)"
                             (ngModelChange)="updateBookingDepositStatus(bk, $event)"
-                            class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-zinc-200 bg-white outline-none focus:border-red-600 cursor-pointer"
+                            [disabled]="!hasPerm('p10')"
+                            class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-zinc-200 bg-white outline-none focus:border-red-600 cursor-pointer disabled:opacity-60"
                           >
                             <option value="Pending">Pending</option>
                             <option value="Held">Held</option>
@@ -942,6 +1106,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                               WhatsApp
                             </a>
                             <button
+                              *ngIf="hasPerm('p10') || hasPerm('p12')"
                               type="button"
                               (click)="deleteLead(bk.id)"
                               class="text-xs text-red-600 hover:underline font-semibold cursor-pointer"
@@ -1014,11 +1179,15 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   />
                 </div>
                 <button
+                  *ngIf="hasPerm('p10')"
                   type="submit"
                   class="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-colors"
                 >
                   Apply Date Block
                 </button>
+                <p *ngIf="!hasPerm('p10')" class="text-[0.68rem] text-zinc-400 font-medium text-center py-1">
+                  Only authorized roles can add or remove calendar blocks.
+                </p>
               </form>
 
               <div class="lg:col-span-2 bg-white rounded-2xl border border-zinc-200 p-6 shadow-sm space-y-4">
@@ -1039,6 +1208,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       <p *ngIf="row.block.reason" class="text-zinc-500 mt-0.5">{{ row.block.reason }}</p>
                     </div>
                     <button
+                      *ngIf="hasPerm('p10')"
                       type="button"
                       (click)="removeSuiteBlackout(row.suite, row.block.id)"
                       class="px-3 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 rounded-lg font-bold cursor-pointer"
@@ -1065,6 +1235,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
               <div class="flex flex-wrap items-center gap-2.5">
                 <button
+                  *ngIf="hasPerm('p13')"
                   type="button"
                   (click)="exportLeadsCSV()"
                   class="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer"
@@ -1075,6 +1246,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   <span>Export CSV</span>
                 </button>
                 <button
+                  *ngIf="hasPerm('p12')"
                   type="button"
                   (click)="openLogLeadModal()"
                   class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
@@ -1300,7 +1472,8 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                         <select
                           [ngModel]="ld.status"
                           (ngModelChange)="updateLeadStatus(ld, $event)"
-                          class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border outline-none cursor-pointer transition-colors"
+                          [disabled]="!hasPerm('p12')"
+                          class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border outline-none cursor-pointer transition-colors disabled:opacity-60"
                           [ngClass]="getStatusBadgeClass(ld.status)"
                         >
                           <option value="New">New</option>
@@ -1338,6 +1511,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                           <!-- Delete Button -->
                           <button
+                            *ngIf="hasPerm('p12')"
                             type="button"
                             (click)="deleteLead(ld.id)"
                             class="p-1.5 hover:bg-red-50 text-zinc-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
@@ -1384,6 +1558,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
               <div class="flex items-center gap-3">
                 <button
+                  *ngIf="hasPerm('p19')"
                   (click)="openAddUserModal()"
                   class="btn-sweep px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-all flex items-center gap-2 cursor-pointer"
                 >
@@ -1425,6 +1600,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
             <!-- Sub-Tabs Navigation -->
             <div class="bg-white p-1.5 rounded-2xl border border-zinc-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-1 max-w-xl">
               <button
+                *ngIf="hasPerm('p19')"
                 (click)="usersSubTab.set('directory')"
                 class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
                 [ngClass]="usersSubTab() === 'directory' ? 'bg-zinc-900 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50'"
@@ -1433,6 +1609,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 <span>User Directory ({{ allUsers.length }})</span>
               </button>
               <button
+                *ngIf="hasPerm('p19')"
                 (click)="usersSubTab.set('roles')"
                 class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
                 [ngClass]="usersSubTab() === 'roles' ? 'bg-zinc-900 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50'"
@@ -1441,6 +1618,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 <span>Roles & Permissions</span>
               </button>
               <button
+                *ngIf="hasPerm('p20')"
                 (click)="usersSubTab.set('audit')"
                 class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
                 [ngClass]="usersSubTab() === 'audit' ? 'bg-zinc-900 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50'"
@@ -1564,7 +1742,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                         <!-- Actions -->
                         <td class="py-3.5 px-4 text-right">
-                          <div class="flex items-center justify-end gap-1.5">
+                          <div *ngIf="hasPerm('p19')" class="flex items-center justify-end gap-1.5">
                             <button
                               (click)="openEditUserModal(u)"
                               class="p-1.5 hover:bg-zinc-200/60 rounded-lg text-zinc-600 hover:text-zinc-950 transition-colors cursor-pointer"
@@ -1596,6 +1774,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                             </button>
                           </div>
+                          <span *ngIf="!hasPerm('p19')" class="text-[0.65rem] text-zinc-400 font-medium">Read-only</span>
                         </td>
                       </tr>
 
@@ -1623,12 +1802,12 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       <span class="px-2.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-red-50 text-red-700 border border-red-200">
                         Super Admin
                       </span>
-                      <span class="text-xs font-bold text-zinc-500">2 Users</span>
+                      <span class="text-xs font-bold text-zinc-500">{{ getRoleUserCount('Super Admin') }} {{ getRoleUserCount('Super Admin') === 1 ? 'User' : 'Users' }}</span>
                     </div>
                     <p class="text-xs font-bold text-zinc-900 mt-2">Executive Leadership & Board</p>
                     <p class="text-[0.7rem] text-zinc-500 mt-1 leading-relaxed">Full unrestricted access to all real estate inventory, financial models, user accounts & compliance audits.</p>
                   </div>
-                  <span class="text-[0.65rem] text-emerald-600 font-bold mt-3 block">✓ All 20 Capabilities Granted</span>
+                  <span class="text-[0.65rem] text-emerald-600 font-bold mt-3 block">✓ {{ getRoleGrantedCount('superAdmin') }} / {{ allPermissions.length }} Capabilities Granted</span>
                 </div>
 
                 <div class="p-4 bg-white rounded-2xl border border-zinc-200 shadow-sm flex flex-col justify-between">
@@ -1637,12 +1816,12 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       <span class="px-2.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-teal-50 text-teal-700 border border-teal-200">
                         Project Director
                       </span>
-                      <span class="text-xs font-bold text-zinc-500">1 User</span>
+                      <span class="text-xs font-bold text-zinc-500">{{ getRoleUserCount('Project Director') }} {{ getRoleUserCount('Project Director') === 1 ? 'User' : 'Users' }}</span>
                     </div>
                     <p class="text-xs font-bold text-zinc-900 mt-2">Projects & Operations</p>
                     <p class="text-[0.7rem] text-zinc-500 mt-1 leading-relaxed">PMP-certified management of ongoing developments, civil piling progress, drone visual archives & title uploads.</p>
                   </div>
-                  <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">14 Capabilities Granted</span>
+                  <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">{{ getRoleGrantedCount('projectDirector') }} / {{ allPermissions.length }} Capabilities Granted</span>
                 </div>
 
                 <div class="p-4 bg-white rounded-2xl border border-zinc-200 shadow-sm flex flex-col justify-between">
@@ -1651,12 +1830,12 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       <span class="px-2.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                         Senior Sales Advisor
                       </span>
-                      <span class="text-xs font-bold text-zinc-500">1 User</span>
+                      <span class="text-xs font-bold text-zinc-500">{{ getRoleUserCount('Senior Sales Advisor') }} {{ getRoleUserCount('Senior Sales Advisor') === 1 ? 'User' : 'Users' }}</span>
                     </div>
                     <p class="text-xs font-bold text-zinc-900 mt-2">Commercial Sales Desk</p>
                     <p class="text-[0.7rem] text-zinc-500 mt-1 leading-relaxed">Lead qualification, inspection dispatch, client dossier presentation, and off-plan allocation tracking.</p>
                   </div>
-                  <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">9 Capabilities Granted</span>
+                  <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">{{ getRoleGrantedCount('salesAdvisor') }} / {{ allPermissions.length }} Capabilities Granted</span>
                 </div>
 
                 <div class="p-4 bg-white rounded-2xl border border-zinc-200 shadow-sm flex flex-col justify-between">
@@ -1665,12 +1844,12 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       <span class="px-2.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                         Hospitality Desk
                       </span>
-                      <span class="text-xs font-bold text-zinc-500">1 User</span>
+                      <span class="text-xs font-bold text-zinc-500">{{ getRoleUserCount('Hospitality & Short-Stay Desk') }} {{ getRoleUserCount('Hospitality & Short-Stay Desk') === 1 ? 'User' : 'Users' }}</span>
                     </div>
                     <p class="text-xs font-bold text-zinc-900 mt-2">Short-Stay Operations</p>
                     <p class="text-[0.7rem] text-zinc-500 mt-1 leading-relaxed">Benson Close Old Ikoyi serviced suite reservations, calendar sync, caution deposits & check-in verification.</p>
                   </div>
-                  <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">6 Capabilities Granted</span>
+                  <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">{{ getRoleGrantedCount('hospitalityDesk') }} / {{ allPermissions.length }} Capabilities Granted</span>
                 </div>
 
                 <div class="p-4 bg-white rounded-2xl border border-zinc-200 shadow-sm flex flex-col justify-between">
@@ -1679,12 +1858,12 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                       <span class="px-2.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         Facility Manager
                       </span>
-                      <span class="text-xs font-bold text-zinc-500">1 User</span>
+                      <span class="text-xs font-bold text-zinc-500">{{ getRoleUserCount('Facility & Property Manager') }} {{ getRoleUserCount('Facility & Property Manager') === 1 ? 'User' : 'Users' }}</span>
                     </div>
                     <p class="text-xs font-bold text-zinc-900 mt-2">Asset & Maintenance</p>
                     <p class="text-[0.7rem] text-zinc-500 mt-1 leading-relaxed">Banana Island & Lekki maintenance ticketing, emergency dispatch, and tenant service charge workflows.</p>
                   </div>
-                  <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">4 Capabilities Granted</span>
+                  <span class="text-[0.65rem] text-zinc-600 font-bold mt-3 block">{{ getRoleGrantedCount('facilityManager') }} / {{ allPermissions.length }} Capabilities Granted</span>
                 </div>
               </div>
 
@@ -1695,7 +1874,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                     <h3 class="font-serif font-bold text-sm text-zinc-950">Interactive Role-Based Permission Matrix (RBAC)</h3>
                     <p class="text-[0.7rem] text-zinc-500">Click any capability badge to toggle live permissions for that corporate role.</p>
                   </div>
-                  <div class="flex items-center gap-2">
+                  <div *ngIf="hasPerm('p19')" class="flex items-center gap-2">
                     <button
                       (click)="resetPermissionsToDefault()"
                       class="px-3 py-1.5 text-xs text-zinc-600 hover:text-zinc-900 border border-zinc-200 rounded-xl hover:bg-zinc-100 transition-colors font-semibold"
@@ -1810,6 +1989,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 
                 <div class="flex items-center gap-2">
                   <button
+                    *ngIf="hasPerm('p20')"
                     (click)="exportAuditLogCSV()"
                     class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                   >
@@ -2215,6 +2395,32 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                 >
                   + {{ chip }}
                 </button>
+              </div>
+            </div>
+
+            <!-- Row 6.5: Video Walkthrough & Visibility Controls -->
+            <div class="p-4 bg-zinc-50 rounded-2xl border border-zinc-200/80 space-y-4">
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
+                  Video Walkthrough URL (YouTube, Vimeo, or MP4)
+                </label>
+                <input
+                  type="url"
+                  name="propVideoUrl"
+                  [(ngModel)]="propertyForm.videoUrl"
+                  placeholder="https://www.youtube.com/watch?v=... or /assets/walkthrough.mp4"
+                  class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
+                />
+              </div>
+              <div class="flex flex-wrap items-center gap-6">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-800">
+                  <input type="checkbox" name="propFeatured" [(ngModel)]="propertyForm.isFeatured" class="w-4 h-4 accent-red-600" />
+                  <span>Featured on Home Showcase</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-800">
+                  <input type="checkbox" name="propPublished" [(ngModel)]="propertyForm.isPublished" class="w-4 h-4 accent-emerald-600" />
+                  <span>Published (Visible on Public Website)</span>
+                </label>
               </div>
             </div>
 
@@ -2716,6 +2922,26 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
             </div>
 
+            <!-- Row 7.5: Video Walkthrough & Publication Control -->
+            <div class="p-4 bg-zinc-50 rounded-2xl border border-zinc-200/80 space-y-3">
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
+                  Drone / Architectural Walkthrough Video URL
+                </label>
+                <input
+                  type="url"
+                  name="projVideoUrl"
+                  [(ngModel)]="projectForm.videoUrl"
+                  placeholder="https://www.youtube.com/watch?v=... or /assets/drone-reel.mp4"
+                  class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
+                />
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-800">
+                <input type="checkbox" name="projPublished" [(ngModel)]="projectForm.isPublished" class="w-4 h-4 accent-emerald-600" />
+                <span>Published (Visible on Public Website)</span>
+              </label>
+            </div>
+
             <!-- Row 8: Description -->
             <div>
               <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
@@ -3105,6 +3331,26 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
                   + {{ chip }}
                 </button>
               </div>
+            </div>
+
+            <!-- Row 6.5: Suite Video Walkthrough & Publication Control -->
+            <div class="p-4 bg-zinc-50 rounded-2xl border border-zinc-200/80 space-y-3">
+              <div>
+                <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
+                  Suite Video Walkthrough URL (YouTube, Vimeo, or MP4)
+                </label>
+                <input
+                  type="url"
+                  name="suiteVideoUrl"
+                  [(ngModel)]="suiteForm.videoUrl"
+                  placeholder="https://www.youtube.com/watch?v=... or /assets/suite-tour.mp4"
+                  class="w-full px-3.5 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600 bg-white"
+                />
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-800">
+                <input type="checkbox" name="suitePublished" [(ngModel)]="suiteForm.isPublished" class="w-4 h-4 accent-emerald-600" />
+                <span>Published (Visible on Public Short-Stay Catalog)</span>
+              </label>
             </div>
 
             <!-- Row 7: House Rules & Description -->
@@ -3782,6 +4028,19 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
               </div>
             </div>
 
+            <div>
+              <label class="block font-bold text-zinc-800 uppercase tracking-wider text-[0.68rem] mb-1.5">
+                Console Password (Default: admin123)
+              </label>
+              <input
+                type="text"
+                name="userPassword"
+                [(ngModel)]="newUserForm.password"
+                placeholder="admin123"
+                class="w-full px-4 py-2.5 border border-zinc-200 rounded-xl text-xs outline-none focus:border-red-600"
+              />
+            </div>
+
             <!-- Footer Buttons -->
             <div class="pt-4 border-t border-zinc-100 flex items-center justify-end gap-3">
               <button
@@ -3968,6 +4227,7 @@ type AdminModule = 'overview' | 'properties' | 'projects' | 'shortstay' | 'leads
 })
 export class AdminComponent {
   authService = inject(AuthService);
+  analytics = inject(AnalyticsService);
 
   sidebarOpen = signal<boolean>(true);
   activeModule = signal<AdminModule>('overview');
@@ -3981,6 +4241,7 @@ export class AdminComponent {
 
   propSearch = signal<string>('');
   selectedPropCategory = signal<string>('All');
+  selectedPropVisibility = signal<string>('All');
   get propCategories(): string[] {
     return ['All', ...Array.from(new Set(this.allProps.map(p => p.category)))];
   }
@@ -3988,6 +4249,7 @@ export class AdminComponent {
   projSearch = signal<string>('');
   selectedProjStatus = signal<string>('All');
   selectedProjCategory = signal<string>('All');
+  selectedProjVisibility = signal<string>('All');
   get projCategories(): string[] {
     return ['All', ...Array.from(new Set(this.allProjects.map(p => p.category).filter(Boolean)))];
   }
@@ -3995,6 +4257,7 @@ export class AdminComponent {
   shortStaySubTab = signal<'suites' | 'bookings' | 'blackouts'>('suites');
   suiteSearch = signal<string>('');
   selectedSuiteLocation = signal<string>('All');
+  selectedSuiteVisibility = signal<string>('All');
   get suiteLocations(): string[] {
     return ['All', ...Array.from(new Set(this.allSuites.map(s => s.location).filter(Boolean)))];
   }
@@ -4063,7 +4326,10 @@ export class AdminComponent {
     amenities: 'Private Deep-Water Jetty, 20m Heated Infinity Pool, 40kVA Solar Grid, Glass Elevator, KNX Smart Automation, Staff Quarters',
     summary: '',
     description: '',
-    completionDate: 'Immediate Handover'
+    completionDate: 'Immediate Handover',
+    videoUrl: '',
+    isFeatured: false,
+    isPublished: true
   };
 
   // Project Form State
@@ -4079,7 +4345,9 @@ export class AdminComponent {
     units: '180 Luxury Residences & 30 Sky Villas',
     landArea: '35 Hectares',
     description: '',
-    features: 'Private Atlantic Beach Club, Olympic-Length Infinity Pool, 24/7 Armed Drone Perimeter, 5MW Clean Solar Microgrid, Commercial Town Square'
+    features: 'Private Atlantic Beach Club, Olympic-Length Infinity Pool, 24/7 Armed Drone Perimeter, 5MW Clean Solar Microgrid, Commercial Town Square',
+    videoUrl: '',
+    isPublished: true
   };
   projectMilestones: Project['milestones'] = [
     { title: 'Site Preparation & Piling Foundation', date: 'Q1 2025', progress: 100, status: 'Completed' },
@@ -4106,19 +4374,26 @@ export class AdminComponent {
     checkOutTime: '12:00 PM',
     description: '',
     amenities: 'Starlink Enterprise 350Mbps WiFi, 24/7 Redundant Solar Grid, Private Rooftop Heated Jacuzzi, Dedicated In-House Chef, Airport Range Rover Chauffeur, Hermès Bath Amenities',
-    houseRules: 'Check-in: 3:00 PM | Check-out: 12:00 PM\nStrict No Smoking Inside Living Areas\nQuiet Hours after 11:00 PM\nValid Government ID required at check-in'
+    houseRules: 'Check-in: 3:00 PM | Check-out: 12:00 PM\nStrict No Smoking Inside Living Areas\nQuiet Hours after 11:00 PM\nValid Government ID required at check-in',
+    videoUrl: '',
+    isPublished: true
   };
 
   filteredProps(): Property[] {
     const q = this.propSearch().toLowerCase().trim();
     const cat = this.selectedPropCategory();
+    const vis = this.selectedPropVisibility();
     return this.allProps.filter(p => {
       const matchesSearch = !q ||
         p.title.toLowerCase().includes(q) ||
         p.location.toLowerCase().includes(q) ||
         (p.address && p.address.toLowerCase().includes(q));
       const matchesCategory = cat === 'All' || p.category === cat;
-      return matchesSearch && matchesCategory;
+      const matchesVis =
+        vis === 'All' ||
+        (vis === 'Published' && p.isPublished !== false) ||
+        (vis === 'Retired' && p.isPublished === false);
+      return matchesSearch && matchesCategory && matchesVis;
     });
   }
 
@@ -4213,6 +4488,7 @@ export class AdminComponent {
     const q = this.projSearch().toLowerCase().trim();
     const st = this.selectedProjStatus();
     const cat = this.selectedProjCategory();
+    const vis = this.selectedProjVisibility();
 
     return this.allProjects.filter(pr => {
       const matchesQuery = !q ||
@@ -4229,7 +4505,11 @@ export class AdminComponent {
         (st === 'Under Construction' && !completed);
 
       const matchesCategory = cat === 'All' || pr.category === cat;
-      return matchesQuery && matchesStatus && matchesCategory;
+      const matchesVis =
+        vis === 'All' ||
+        (vis === 'Published' && pr.isPublished !== false) ||
+        (vis === 'Retired' && pr.isPublished === false);
+      return matchesQuery && matchesStatus && matchesCategory && matchesVis;
     });
   }
 
@@ -4237,11 +4517,13 @@ export class AdminComponent {
     this.projSearch.set('');
     this.selectedProjStatus.set('All');
     this.selectedProjCategory.set('All');
+    this.selectedProjVisibility.set('All');
   }
 
   filteredSuites(): Suite[] {
     const q = this.suiteSearch().toLowerCase().trim();
     const loc = this.selectedSuiteLocation();
+    const vis = this.selectedSuiteVisibility();
     return this.allSuites.filter(st => {
       const matchesQuery = !q ||
         st.name.toLowerCase().includes(q) ||
@@ -4249,7 +4531,11 @@ export class AdminComponent {
         st.address.toLowerCase().includes(q) ||
         st.tagline.toLowerCase().includes(q);
       const matchesLoc = loc === 'All' || st.location === loc;
-      return matchesQuery && matchesLoc;
+      const matchesVis =
+        vis === 'All' ||
+        (vis === 'Published' && st.isPublished !== false) ||
+        (vis === 'Retired' && st.isPublished === false);
+      return matchesQuery && matchesLoc && matchesVis;
     });
   }
 
@@ -4321,6 +4607,10 @@ export class AdminComponent {
   }
 
   updateBookingCheckInStatus(bk: Lead, status: NonNullable<Lead['checkInStatus']>) {
+    if (!this.hasPerm('p9')) {
+      this.showToast('RBAC Restricted: Your role cannot update check-in status.');
+      return;
+    }
     bk.checkInStatus = status;
     if (status === 'Checked Out' || status === 'Cancelled') {
       bk.status = 'Closed';
@@ -4330,12 +4620,18 @@ export class AdminComponent {
       bk.status = 'Scheduled';
     }
     this.syncLeads();
+    this.recordAudit('Short-Stay Check-In Updated', `${bk.name} (${bk.property || 'Suite'}) -> ${status}`);
     this.showToast(`Check-in status for "${bk.name}" set to ${status}.`);
   }
 
   updateBookingDepositStatus(bk: Lead, depositStatus: NonNullable<Lead['depositStatus']>) {
+    if (!this.hasPerm('p10')) {
+      this.showToast('RBAC Restricted: Your role cannot update caution deposit status.');
+      return;
+    }
     bk.depositStatus = depositStatus;
     this.syncLeads();
+    this.recordAudit('Caution Deposit Updated', `${bk.name} (${bk.property || 'Suite'}) -> ${depositStatus}`);
     this.showToast(`Caution deposit for "${bk.name}" marked as ${depositStatus}.`);
   }
 
@@ -4350,6 +4646,10 @@ export class AdminComponent {
   }
 
   addSuiteBlackout() {
+    if (!this.hasPerm('p10')) {
+      this.showToast('RBAC Restricted: Your role cannot block suite dates.');
+      return;
+    }
     const suite = this.allSuites.find(s => s.id === this.blackoutForm.suiteId);
     if (!suite || !this.blackoutForm.startDate || !this.blackoutForm.endDate) {
       this.showToast('Please choose a suite and valid start/end dates.');
@@ -4367,14 +4667,21 @@ export class AdminComponent {
     };
     suite.blockedDates = [...(suite.blockedDates || []), nextBlock];
     this.syncSuites();
+    this.recordAudit('Suite Dates Blocked', `${suite.name} (${nextBlock.startDate} -> ${nextBlock.endDate})`);
     this.blackoutForm.startDate = '';
     this.blackoutForm.endDate = '';
     this.showToast(`Blocked ${nextBlock.startDate} → ${nextBlock.endDate} for "${suite.name}".`);
   }
 
   removeSuiteBlackout(suite: Suite, blockId: string) {
+    if (!this.hasPerm('p10')) {
+      this.showToast('RBAC Restricted: Your role cannot remove blackout dates.');
+      return;
+    }
+    const target = (suite.blockedDates || []).find(b => b.id === blockId);
     suite.blockedDates = (suite.blockedDates || []).filter(b => b.id !== blockId);
     this.syncSuites();
+    this.recordAudit('Suite Blackout Removed', `${suite.name}${target ? ` (${target.startDate} -> ${target.endDate})` : ''}`);
     this.showToast(`Removed blackout dates for "${suite.name}".`);
   }
 
@@ -4483,26 +4790,45 @@ export class AdminComponent {
   }
 
   updateLeadStatus(lead: Lead, status: LeadStatus) {
+    if (!this.hasPerm('p12')) {
+      this.showToast('RBAC Restricted: Your role cannot modify lead statuses.');
+      return;
+    }
     lead.status = status;
     this.syncLeads();
+    this.recordAudit('Lead Status Updated', `${lead.name} -> ${status}`);
     this.showToast(`Updated status for "${lead.name}" to ${status}.`);
   }
 
   updateLeadAdvisor(lead: Lead, advisor: string) {
+    if (!this.hasPerm('p12')) {
+      this.showToast('RBAC Restricted: Your role cannot assign advisors.');
+      return;
+    }
     lead.assignedAgent = advisor || undefined;
     this.syncLeads();
+    this.recordAudit('Lead Advisor Assigned', `${lead.name} -> ${advisor || 'Unassigned'}`);
     this.showToast(advisor ? `Assigned "${lead.name}" to ${advisor}.` : `Cleared advisor assignment for "${lead.name}".`);
   }
 
   saveLeadInternalNote() {
     const lead = this.selectedLeadForView();
     if (!lead) return;
+    if (!this.hasPerm('p12')) {
+      this.showToast('RBAC Restricted: Your role cannot save CRM follow-up notes.');
+      return;
+    }
     lead.internalNotes = this.leadInternalNoteDraft.trim() || undefined;
     this.syncLeads();
+    this.recordAudit('Lead Note Updated', `${lead.name} (${lead.type})`);
     this.showToast(`Saved follow-up note for "${lead.name}".`);
   }
 
   exportLeadsCSV() {
+    if (!this.hasPerm('p13')) {
+      this.showToast('RBAC Restricted: Your role cannot export CRM leads.');
+      return;
+    }
     const list = this.filteredLeads();
     const headers = ['ID', 'Date', 'Category', 'Client Name', 'Email', 'Phone', 'Property / Subject', 'Location', 'Budget / Scope', 'Advisor', 'Status', 'Source', 'Notes', 'Internal Notes'];
     const rows = list.map(ld => [
@@ -4522,13 +4848,20 @@ export class AdminComponent {
       ld.internalNotes || ''
     ]);
     this.downloadCsv(`nigson_leads_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    this.recordAudit('CRM Leads Exported', `${list.length} records exported to CSV`);
     this.showToast(`Exported ${list.length} CRM leads to CSV.`);
   }
 
   deleteLead(id: string) {
+    if (!this.hasPerm('p12') && !this.hasPerm('p10')) {
+      this.showToast('RBAC Restricted: Your role cannot delete inquiry records.');
+      return;
+    }
+    const targetLead = this.allLeads.find(l => l.id === id);
     if (!confirm('Are you sure you want to remove this inquiry record from CRM?')) return;
     this.allLeads = this.allLeads.filter(l => l.id !== id);
     this.syncLeads();
+    this.recordAudit('Lead Inquiry Deleted', targetLead ? `${targetLead.name} (${targetLead.type})` : id, 'Warning');
     this.showToast('Lead inquiry removed from CRM.');
   }
 
@@ -4618,9 +4951,90 @@ export class AdminComponent {
 
     this.allLeads.unshift(newLd);
     this.syncLeads();
+    this.recordAudit('Manual Lead Logged', `${newLd.name} (${newLd.type})`);
 
     this.showToast(`Inquiry for "${newLd.name}" logged under ${newLd.type}!`);
     this.closeLogLeadModal();
+  }
+
+  hasPerm(permissionId: string): boolean {
+    return this.authService.hasPermission(permissionId);
+  }
+
+  canAccessModule(mod: AdminModule): boolean {
+    switch (mod) {
+      case 'overview':
+        return true;
+      case 'properties':
+        return this.hasPerm('p1');
+      case 'projects':
+        return this.hasPerm('p5');
+      case 'shortstay':
+        return this.hasPerm('p8');
+      case 'leads':
+        return this.hasPerm('p11');
+      case 'users':
+        return this.hasPerm('p19') || this.hasPerm('p20');
+      case 'content':
+        return this.authService.currentUser()?.userRole === 'Super Admin' || this.hasPerm('p19');
+      default:
+        return false;
+    }
+  }
+
+  getViewingRequestsCount(): number {
+    return this.allLeads.filter(l => l.type === 'Inspection Request').length;
+  }
+
+  getDossierRequestsCount(): number {
+    return this.allLeads.filter(l => l.type === 'Property Inquiry' || l.type === 'Sales Lead').length;
+  }
+
+  getConfirmedBookingsCount(): number {
+    return this.allLeads.filter(l => l.type === 'Booking Details' && l.checkInStatus !== 'Cancelled').length;
+  }
+
+  getShortStayPipelineValue(): number {
+    return this.allLeads
+      .filter(l => l.type === 'Booking Details' && l.checkInStatus !== 'Cancelled')
+      .reduce((sum, l) => {
+        const digits = (l.budget || '').replace(/[^\d.]/g, '');
+        const parsed = parseFloat(digits);
+        return sum + (Number.isFinite(parsed) ? parsed : 0);
+      }, 0);
+  }
+
+  getLeadConversionRate(): number {
+    if (!this.allLeads.length) return 0;
+    const converted = this.allLeads.filter(l => l.status === 'Scheduled' || l.status === 'Closed').length;
+    return Math.round((converted / this.allLeads.length) * 100);
+  }
+
+  getRoleUserCount(role: UserRole): number {
+    return this.allUsers.filter(u => u.role === role).length;
+  }
+
+  getRoleGrantedCount(
+    roleKey: 'superAdmin' | 'projectDirector' | 'salesAdvisor' | 'hospitalityDesk' | 'facilityManager'
+  ): number {
+    return this.allPermissions.filter(p => Boolean(p[roleKey])).length;
+  }
+
+  private recordAudit(action: string, target: string, status: AuditLogItem['status'] = 'Success') {
+    const actor = this.authService.currentUser();
+    const logItem: AuditLogItem = {
+      id: `log-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      actor: actor?.name || 'Executive Admin',
+      role: actor?.userRole || 'Super Admin',
+      action,
+      target,
+      ipAddress: 'Console Session',
+      status
+    };
+    this.allAuditLogs.unshift(logItem);
+    auditLogs.splice(0, auditLogs.length, ...this.allAuditLogs);
+    persistAuditLogs(this.allAuditLogs);
   }
 
   toggleSidebar() {
@@ -4628,7 +5042,14 @@ export class AdminComponent {
   }
 
   selectModule(mod: AdminModule) {
+    if (!this.canAccessModule(mod)) {
+      this.showToast('RBAC Restricted: Your role does not have permission for this module.');
+      return;
+    }
     this.activeModule.set(mod);
+    if (mod === 'users' && !this.hasPerm('p19') && this.hasPerm('p20')) {
+      this.usersSubTab.set('audit');
+    }
     if (mod !== 'content') {
       this.cmsEditorActive.set(false);
     }
@@ -4812,18 +5233,29 @@ export class AdminComponent {
       amenities: 'Private Deep-Water Jetty, 20m Heated Infinity Pool, 40kVA Solar Grid, Glass Elevator, KNX Smart Automation, Staff Quarters',
       summary: '',
       description: '',
-      completionDate: 'Immediate Handover'
+      completionDate: 'Immediate Handover',
+      videoUrl: '',
+      isFeatured: false,
+      isPublished: true
     };
     this.propertyImages = ['/assets/villa.jpg'];
   }
 
   addNewProperty() {
+    if (!this.hasPerm('p2')) {
+      this.showToast('RBAC Restricted: Your role cannot create properties.');
+      return;
+    }
     this.editingPropertyId.set(null);
     this.resetPropertyForm();
     this.showAddPropertyModal.set(true);
   }
 
   editProperty(p: Property) {
+    if (!this.hasPerm('p3')) {
+      this.showToast('RBAC Restricted: Your role cannot edit properties.');
+      return;
+    }
     this.editingPropertyId.set(p.id);
     this.propertyForm = {
       title: p.title,
@@ -4840,7 +5272,10 @@ export class AdminComponent {
       amenities: (p.amenities || []).join(', '),
       summary: p.summary,
       description: p.description || '',
-      completionDate: p.completionDate || 'Immediate Handover'
+      completionDate: p.completionDate || 'Immediate Handover',
+      videoUrl: p.videoUrl || '',
+      isFeatured: Boolean(p.isFeatured),
+      isPublished: p.isPublished !== false
     };
     this.propertyImages = [...(p.gallery?.length ? p.gallery : [p.image])];
     this.showAddPropertyModal.set(true);
@@ -4852,12 +5287,20 @@ export class AdminComponent {
   }
 
   submitNewProperty() {
+    const editId = this.editingPropertyId();
+    if (editId && !this.hasPerm('p3')) {
+      this.showToast('RBAC Restricted: Your role cannot edit properties.');
+      return;
+    }
+    if (!editId && !this.hasPerm('p2')) {
+      this.showToast('RBAC Restricted: Your role cannot publish new properties.');
+      return;
+    }
     if (!this.propertyForm.title.trim()) {
       alert('Please provide a property title.');
       return;
     }
 
-    const editId = this.editingPropertyId();
     const existing = editId ? this.allProps.find(p => p.id === editId) : undefined;
     const id = existing ? existing.id : this.slugify(this.propertyForm.title);
     const gallery = this.propertyImages.length > 0 ? [...this.propertyImages] : ['/assets/villa.jpg'];
@@ -4887,6 +5330,9 @@ export class AdminComponent {
       titleDeed: this.propertyForm.titleDeed.trim() || undefined,
       image: primaryImage,
       gallery,
+      videoUrl: this.propertyForm.videoUrl.trim() || undefined,
+      isFeatured: this.propertyForm.isFeatured,
+      isPublished: this.propertyForm.isPublished,
       amenities: amenitiesArr.length > 0 ? amenitiesArr : ['24/7 Redundant Clean Power', 'Biometric Access Control'],
       summary: this.propertyForm.summary.trim() || `${this.propertyForm.title} offers unparalleled modern luxury in ${this.propertyForm.location}.`,
       description: this.propertyForm.description.trim() || `${this.propertyForm.title} is an exclusive prime residence crafted with uncompromised engineering and Italian luxury finishes.`,
@@ -4902,9 +5348,11 @@ export class AdminComponent {
     if (existing) {
       const idx = this.allProps.findIndex(p => p.id === editId);
       if (idx >= 0) this.allProps[idx] = updatedProp;
+      this.recordAudit('Property Updated', `${updatedProp.title} (${updatedProp.isPublished === false ? 'Retired' : 'Published'})`);
       this.showToast(`Updated property "${updatedProp.title}" (${gallery.length} photos).`);
     } else {
       this.allProps.unshift(updatedProp);
+      this.recordAudit('Property Created', updatedProp.title);
       this.showToast(`Property "${updatedProp.title}" added with ${gallery.length} photos!`);
     }
 
@@ -4930,7 +5378,9 @@ export class AdminComponent {
       units: '180 Luxury Residences & 30 Sky Villas',
       landArea: '35 Hectares',
       description: '',
-      features: 'Private Atlantic Beach Club, Olympic-Length Infinity Pool, 24/7 Armed Drone Perimeter, 5MW Clean Solar Microgrid, Commercial Town Square'
+      features: 'Private Atlantic Beach Club, Olympic-Length Infinity Pool, 24/7 Armed Drone Perimeter, 5MW Clean Solar Microgrid, Commercial Town Square',
+      videoUrl: '',
+      isPublished: true
     };
     this.projectMilestones = [
       { title: 'Site Preparation & Piling Foundation', date: 'Q1 2025', progress: 100, status: 'Completed' },
@@ -4944,12 +5394,20 @@ export class AdminComponent {
   }
 
   proposeProject() {
+    if (!this.hasPerm('p6')) {
+      this.showToast('RBAC Restricted: Your role cannot add project developments.');
+      return;
+    }
     this.editingProjectId.set(null);
     this.resetProjectForm();
     this.showAddProjectModal.set(true);
   }
 
   editProject(pr: Project) {
+    if (!this.hasPerm('p6')) {
+      this.showToast('RBAC Restricted: Your role cannot edit project developments.');
+      return;
+    }
     this.editingProjectId.set(pr.id);
     this.projectForm = {
       name: pr.name,
@@ -4963,7 +5421,9 @@ export class AdminComponent {
       units: pr.units,
       landArea: pr.landArea,
       description: pr.description,
-      features: (pr.features || []).join(', ')
+      features: (pr.features || []).join(', '),
+      videoUrl: pr.videoUrl || '',
+      isPublished: pr.isPublished !== false
     };
     this.projectImages = [...(pr.renderings?.length ? pr.renderings : [pr.image])];
     this.projectMilestones = (pr.milestones || []).map(m => ({ ...m }));
@@ -5039,6 +5499,8 @@ export class AdminComponent {
       location: this.projectForm.location.trim() || 'Lagos Coastal Corridor',
       image: primaryImage,
       renderings,
+      videoUrl: this.projectForm.videoUrl.trim() || undefined,
+      isPublished: this.projectForm.isPublished,
       roi: Number(this.projectForm.roi) || 24,
       progress,
       handover: this.projectForm.handover.trim() || 'Handover Q4 2027',
@@ -5063,9 +5525,11 @@ export class AdminComponent {
     if (existing) {
       const idx = this.allProjects.findIndex(p => p.id === editId);
       if (idx >= 0) this.allProjects[idx] = updatedProject;
+      this.recordAudit('Project Updated', updatedProject.name);
       this.showToast(`Updated project "${updatedProject.name}".`);
     } else {
       this.allProjects.unshift(updatedProject);
+      this.recordAudit('Project Created', updatedProject.name);
       this.showToast(`Project "${updatedProject.name}" added with ${renderings.length} renderings!`);
     }
 
@@ -5094,18 +5558,28 @@ export class AdminComponent {
       checkOutTime: '12:00 PM',
       description: '',
       amenities: 'Starlink Enterprise 350Mbps WiFi, 24/7 Redundant Solar Grid, Private Rooftop Heated Jacuzzi, Dedicated In-House Chef, Airport Range Rover Chauffeur, Hermès Bath Amenities',
-      houseRules: 'Check-in: 3:00 PM | Check-out: 12:00 PM\nStrict No Smoking Inside Living Areas\nQuiet Hours after 11:00 PM\nValid Government ID required at check-in'
+      houseRules: 'Check-in: 3:00 PM | Check-out: 12:00 PM\nStrict No Smoking Inside Living Areas\nQuiet Hours after 11:00 PM\nValid Government ID required at check-in',
+      videoUrl: '',
+      isPublished: true
     };
     this.suiteImages = ['/assets/suite1.jpg'];
   }
 
   addSuite() {
+    if (!this.hasPerm('p10')) {
+      this.showToast('RBAC Restricted: Your role cannot add short-stay suites.');
+      return;
+    }
     this.editingSuiteId.set(null);
     this.resetSuiteForm();
     this.showAddShortStayModal.set(true);
   }
 
   editSuite(st: Suite) {
+    if (!this.hasPerm('p10')) {
+      this.showToast('RBAC Restricted: Your role cannot edit short-stay suites.');
+      return;
+    }
     this.editingSuiteId.set(st.id);
     this.suiteForm = {
       name: st.name,
@@ -5122,7 +5596,9 @@ export class AdminComponent {
       checkOutTime: st.checkOutTime || '12:00 PM',
       description: st.description,
       amenities: (st.amenities || []).join(', '),
-      houseRules: (st.houseRules || []).join('\n')
+      houseRules: (st.houseRules || []).join('\n'),
+      videoUrl: st.videoUrl || '',
+      isPublished: st.isPublished !== false
     };
     this.suiteImages = [...(st.gallery?.length ? st.gallery : [st.image])];
     this.showAddShortStayModal.set(true);
@@ -5163,6 +5639,8 @@ export class AdminComponent {
       address: this.suiteForm.address.trim() || 'Prime Location, Lagos',
       image: primaryImage,
       gallery,
+      videoUrl: this.suiteForm.videoUrl.trim() || undefined,
+      isPublished: this.suiteForm.isPublished,
       rate: Number(this.suiteForm.rate) || 200000,
       cleaningFee: Number(this.suiteForm.cleaningFee) || 20000,
       securityDeposit: Number(this.suiteForm.securityDeposit) || 100000,
@@ -5191,9 +5669,11 @@ export class AdminComponent {
     if (existing) {
       const idx = this.allSuites.findIndex(s => s.id === editId);
       if (idx >= 0) this.allSuites[idx] = updatedSuite;
+      this.recordAudit('Suite Updated', updatedSuite.name);
       this.showToast(`Updated short-stay suite "${updatedSuite.name}".`);
     } else {
       this.allSuites.unshift(updatedSuite);
+      this.recordAudit('Suite Created', updatedSuite.name);
       this.showToast(`Short-Stay Suite "${updatedSuite.name}" added with ${gallery.length} photos!`);
     }
 
@@ -5231,34 +5711,101 @@ export class AdminComponent {
   }
 
   toggleStatus(p: Property) {
+    if (!this.hasPerm('p3')) {
+      this.showToast('RBAC Restricted: Your role cannot alter listing handover status.');
+      return;
+    }
     p.status = p.status === 'Ready for Handover' ? 'Off-Plan' : 'Ready for Handover';
     this.syncProperties();
+    this.recordAudit('Property Handover Toggled', `${p.title} -> ${p.status}`);
+  }
+
+  togglePropertyPublished(p: Property) {
+    if (!this.hasPerm('p2')) {
+      this.showToast('RBAC Restricted: Your role cannot publish or retire listings.');
+      return;
+    }
+    p.isPublished = p.isPublished === false ? true : false;
+    this.syncProperties();
+    this.recordAudit('Property Visibility Changed', `${p.title} -> ${p.isPublished === false ? 'Retired' : 'Published'}`);
+    this.showToast(`"${p.title}" is now ${p.isPublished === false ? 'Retired (Hidden)' : 'Published (Live)'}.`);
+  }
+
+  togglePropertyFeatured(p: Property) {
+    if (!this.hasPerm('p3')) {
+      this.showToast('RBAC Restricted: Your role cannot update featured showcase flags.');
+      return;
+    }
+    p.isFeatured = !p.isFeatured;
+    this.syncProperties();
+    this.recordAudit('Home Showcase Flag Toggled', `${p.title} -> ${p.isFeatured ? 'Featured' : 'Standard'}`);
+    this.showToast(`"${p.title}" ${p.isFeatured ? 'added to' : 'removed from'} Home Showcase featured list.`);
   }
 
   deleteProp(id: string) {
+    if (!this.hasPerm('p4')) {
+      this.showToast('RBAC Restricted: Your role cannot delete properties.');
+      return;
+    }
+    const targetProp = this.allProps.find(p => p.id === id);
     if (!confirm('Are you sure you want to remove this property from the catalog?')) return;
     this.allProps = this.allProps.filter(p => p.id !== id);
     this.syncProperties();
+    this.recordAudit('Property Deleted', targetProp?.title || id, 'Warning');
     if (this.selectedPropCategory() !== 'All' && !this.propCategories.includes(this.selectedPropCategory())) {
       this.selectedPropCategory.set('All');
     }
     this.showToast('Property deleted successfully.');
   }
 
+  toggleProjectPublished(pr: Project) {
+    if (!this.hasPerm('p6')) {
+      this.showToast('RBAC Restricted: Your role cannot publish or retire developments.');
+      return;
+    }
+    pr.isPublished = pr.isPublished === false ? true : false;
+    this.syncProjects();
+    this.recordAudit('Project Visibility Changed', `${pr.name} -> ${pr.isPublished === false ? 'Retired' : 'Published'}`);
+    this.showToast(`Project "${pr.name}" is now ${pr.isPublished === false ? 'Retired' : 'Published'}.`);
+  }
+
   deleteProject(id: string) {
+    if (!this.hasPerm('p6')) {
+      this.showToast('RBAC Restricted: Your role cannot delete project developments.');
+      return;
+    }
+    const targetProj = this.allProjects.find(p => p.id === id);
     if (!confirm('Are you sure you want to remove this project development?')) return;
     this.allProjects = this.allProjects.filter(p => p.id !== id);
     this.syncProjects();
+    this.recordAudit('Project Deleted', targetProj?.name || id, 'Warning');
     if (this.selectedProjCategory() !== 'All' && !this.projCategories.includes(this.selectedProjCategory())) {
       this.selectedProjCategory.set('All');
     }
     this.showToast('Project deleted successfully.');
   }
 
+  toggleSuitePublished(st: Suite) {
+    if (!this.hasPerm('p10')) {
+      this.showToast('RBAC Restricted: Your role cannot publish or retire short-stay suites.');
+      return;
+    }
+    st.isPublished = st.isPublished === false ? true : false;
+    this.syncSuites();
+    this.recordAudit('Suite Visibility Changed', `${st.name} -> ${st.isPublished === false ? 'Retired' : 'Published'}`);
+    this.showToast(`Suite "${st.name}" is now ${st.isPublished === false ? 'Retired' : 'Published'}.`);
+  }
+
   deleteSuite(id: string) {
+    if (!this.hasPerm('p10')) {
+      this.showToast('RBAC Restricted: Your role cannot delete short-stay suites.');
+      return;
+    }
+    const targetSuite = this.allSuites.find(s => s.id === id);
     if (!confirm('Are you sure you want to remove this short-stay suite?')) return;
     this.allSuites = this.allSuites.filter(s => s.id !== id);
     this.syncSuites();
+    this.recordAudit('Suite Deleted', targetSuite?.name || id, 'Warning');
     if (this.selectedSuiteLocation() !== 'All' && !this.suiteLocations.includes(this.selectedSuiteLocation())) {
       this.selectedSuiteLocation.set('All');
     }
@@ -5300,6 +5847,7 @@ export class AdminComponent {
     department: string;
     status: UserStatus;
     tier: string;
+    password: string;
   } = {
       name: '',
       email: '',
@@ -5307,7 +5855,8 @@ export class AdminComponent {
       role: 'Senior Sales Advisor',
       department: 'Sales & Marketing',
       status: 'Active',
-      tier: 'Executive Sales Specialist'
+      tier: 'Executive Sales Specialist',
+      password: 'admin123'
     };
 
   editUserForm: {
@@ -5392,7 +5941,8 @@ export class AdminComponent {
       role: 'Senior Sales Advisor',
       department: 'Sales & Marketing',
       status: 'Active',
-      tier: 'Executive Sales Specialist'
+      tier: 'Executive Sales Specialist',
+      password: 'admin123'
     };
     this.showAddUserModal.set(true);
   }
@@ -5402,7 +5952,9 @@ export class AdminComponent {
   }
 
   submitAddUser() {
-    if (!this.newUserForm.name || !this.newUserForm.email) {
+    const cleanName = this.newUserForm.name.trim();
+    const cleanEmail = this.newUserForm.email.trim();
+    if (!cleanName || !cleanEmail) {
       this.showToast('Please fill in user name and corporate email.');
       return;
     }
@@ -5410,8 +5962,9 @@ export class AdminComponent {
     const randomColor = colors[Math.floor(Math.random() * colors.length)];
     const newUser: AppUser = {
       id: `usr-${Date.now().toString(36)}`,
-      name: this.newUserForm.name,
-      email: this.newUserForm.email,
+      name: cleanName,
+      email: cleanEmail,
+      password: this.newUserForm.password.trim() || 'admin123',
       phone: this.newUserForm.phone || '+234 800 000 0000',
       role: this.newUserForm.role,
       department: this.newUserForm.department || 'General Operations',
@@ -5424,27 +5977,17 @@ export class AdminComponent {
     this.allUsers.unshift(newUser);
     users.splice(0, users.length, ...this.allUsers);
     persistUsers(this.allUsers);
-
-    // Audit log
-    const logItem: AuditLogItem = {
-      id: `log-${Date.now()}`,
-      timestamp: 'Just now',
-      actor: 'Executive Admin',
-      role: 'Super Admin',
-      action: 'User Invited',
-      target: `${newUser.name} (${newUser.role})`,
-      ipAddress: '102.89.43.12 (Console)',
-      status: 'Success'
-    };
-    this.allAuditLogs.unshift(logItem);
-    auditLogs.splice(0, auditLogs.length, ...this.allAuditLogs);
-    persistAuditLogs(this.allAuditLogs);
+    this.recordAudit('User Invited', `${newUser.name} (${newUser.role})`);
 
     this.closeAddUserModal();
     this.showToast(`User account created and invitation dispatched to ${newUser.email}.`);
   }
 
   openEditUserModal(u: AppUser) {
+    if (!this.hasPerm('p19')) {
+      this.showToast('RBAC Restricted: Your role cannot modify staff accounts.');
+      return;
+    }
     this.editingUser = u;
     this.editUserForm = {
       name: u.name,
@@ -5464,6 +6007,10 @@ export class AdminComponent {
   }
 
   submitEditUser() {
+    if (!this.hasPerm('p19')) {
+      this.showToast('RBAC Restricted: Your role cannot modify staff accounts.');
+      return;
+    }
     if (!this.editingUser) return;
     this.editingUser.name = this.editUserForm.name;
     this.editingUser.email = this.editUserForm.email;
@@ -5475,84 +6022,49 @@ export class AdminComponent {
 
     users.splice(0, users.length, ...this.allUsers);
     persistUsers(this.allUsers);
-
-    const logItem: AuditLogItem = {
-      id: `log-${Date.now()}`,
-      timestamp: 'Just now',
-      actor: 'Executive Admin',
-      role: 'Super Admin',
-      action: 'User Role/Profile Modified',
-      target: `${this.editingUser.name} (${this.editingUser.role})`,
-      ipAddress: '102.89.43.12 (Console)',
-      status: 'Success'
-    };
-    this.allAuditLogs.unshift(logItem);
-    auditLogs.splice(0, auditLogs.length, ...this.allAuditLogs);
-    persistAuditLogs(this.allAuditLogs);
+    this.recordAudit('User Role/Profile Modified', `${this.editingUser.name} (${this.editingUser.role})`);
 
     this.closeEditUserModal();
     this.showToast('User profile & permissions updated.');
   }
 
   toggleUserStatus(u: AppUser) {
+    if (!this.hasPerm('p19')) {
+      this.showToast('RBAC Restricted: Your role cannot suspend or activate staff accounts.');
+      return;
+    }
     u.status = u.status === 'Active' ? 'Suspended' : 'Active';
     users.splice(0, users.length, ...this.allUsers);
     persistUsers(this.allUsers);
-
-    const logItem: AuditLogItem = {
-      id: `log-${Date.now()}`,
-      timestamp: 'Just now',
-      actor: 'Executive Admin',
-      role: 'Super Admin',
-      action: u.status === 'Active' ? 'User Re-Activated' : 'User Suspended',
-      target: `${u.name}`,
-      ipAddress: '102.89.43.12 (Console)',
-      status: u.status === 'Active' ? 'Success' : 'Warning'
-    };
-    this.allAuditLogs.unshift(logItem);
-    auditLogs.splice(0, auditLogs.length, ...this.allAuditLogs);
-    persistAuditLogs(this.allAuditLogs);
+    this.recordAudit(
+      u.status === 'Active' ? 'User Re-Activated' : 'User Suspended',
+      u.name,
+      u.status === 'Active' ? 'Success' : 'Warning'
+    );
 
     this.showToast(`User status updated to ${u.status}.`);
   }
 
   resetUserPassword(u: AppUser) {
-    const logItem: AuditLogItem = {
-      id: `log-${Date.now()}`,
-      timestamp: 'Just now',
-      actor: 'Executive Admin',
-      role: 'Super Admin',
-      action: 'Password Reset Dispatched',
-      target: `${u.name} (${u.email})`,
-      ipAddress: '102.89.43.12 (Console)',
-      status: 'Success'
-    };
-    this.allAuditLogs.unshift(logItem);
-    auditLogs.splice(0, auditLogs.length, ...this.allAuditLogs);
-    persistAuditLogs(this.allAuditLogs);
+    if (!this.hasPerm('p19')) {
+      this.showToast('RBAC Restricted: Your role cannot dispatch password resets.');
+      return;
+    }
+    this.recordAudit('Password Reset Dispatched', `${u.name} (${u.email})`);
 
     this.showToast(`Secure password reset instructions sent to ${u.email}.`);
   }
 
   deleteUser(u: AppUser) {
+    if (!this.hasPerm('p19')) {
+      this.showToast('RBAC Restricted: Your role cannot delete staff accounts.');
+      return;
+    }
     if (!confirm(`Are you sure you want to permanently remove user account ${u.name}?`)) return;
     this.allUsers = this.allUsers.filter(item => item.id !== u.id);
     users.splice(0, users.length, ...this.allUsers);
     persistUsers(this.allUsers);
-
-    const logItem: AuditLogItem = {
-      id: `log-${Date.now()}`,
-      timestamp: 'Just now',
-      actor: 'Executive Admin',
-      role: 'Super Admin',
-      action: 'User Account Deleted',
-      target: `${u.name}`,
-      ipAddress: '102.89.43.12 (Console)',
-      status: 'Warning'
-    };
-    this.allAuditLogs.unshift(logItem);
-    auditLogs.splice(0, auditLogs.length, ...this.allAuditLogs);
-    persistAuditLogs(this.allAuditLogs);
+    this.recordAudit('User Account Deleted', u.name, 'Warning');
 
     this.showToast('User account deleted.');
   }
@@ -5561,6 +6073,10 @@ export class AdminComponent {
     p: PermissionItem,
     roleKey: 'superAdmin' | 'projectDirector' | 'salesAdvisor' | 'hospitalityDesk' | 'facilityManager'
   ) {
+    if (!this.hasPerm('p19')) {
+      this.showToast('RBAC Restricted: Your role cannot edit the permissions matrix.');
+      return;
+    }
     if (roleKey === 'superAdmin') {
       this.showToast('Super Admin permissions are foundational and cannot be revoked.');
       return;
@@ -5568,25 +6084,16 @@ export class AdminComponent {
     p[roleKey] = !p[roleKey];
     permissions.splice(0, permissions.length, ...this.allPermissions);
     persistPermissions(this.allPermissions);
-
-    const logItem: AuditLogItem = {
-      id: `log-${Date.now()}`,
-      timestamp: 'Just now',
-      actor: 'Executive Admin',
-      role: 'Super Admin',
-      action: 'Permission Toggle',
-      target: `${p.label} -> ${roleKey}: ${p[roleKey] ? 'Granted' : 'Revoked'}`,
-      ipAddress: '102.89.43.12 (Console)',
-      status: 'Success'
-    };
-    this.allAuditLogs.unshift(logItem);
-    auditLogs.splice(0, auditLogs.length, ...this.allAuditLogs);
-    persistAuditLogs(this.allAuditLogs);
+    this.recordAudit('Permission Toggle', `${p.label} -> ${roleKey}: ${p[roleKey] ? 'Granted' : 'Revoked'}`);
 
     this.showToast(`Updated permission "${p.label}" for ${roleKey}.`);
   }
 
   resetPermissionsToDefault() {
+    if (!this.hasPerm('p19')) {
+      this.showToast('RBAC Restricted: Your role cannot reset permissions.');
+      return;
+    }
     this.allPermissions.forEach((p, idx) => {
       const orig = initialPermissions[idx];
       if (orig) {
@@ -5599,6 +6106,7 @@ export class AdminComponent {
     });
     permissions.splice(0, permissions.length, ...this.allPermissions);
     persistPermissions(this.allPermissions);
+    this.recordAudit('Permissions Matrix Reset', 'Restored all corporate roles to baseline defaults', 'Warning');
     this.showToast('Permissions matrix restored to corporate defaults.');
   }
 
@@ -5620,6 +6128,10 @@ export class AdminComponent {
   }
 
   exportAuditLogCSV() {
+    if (!this.hasPerm('p20')) {
+      this.showToast('RBAC Restricted: Your role cannot export security audit logs.');
+      return;
+    }
     const headers = ['Timestamp', 'Actor', 'Role', 'Action', 'Target Resource', 'IP Address', 'Status'];
     const rows = this.allAuditLogs.map(l => [
       l.timestamp,
@@ -5631,23 +6143,12 @@ export class AdminComponent {
       l.status
     ]);
     this.downloadCsv(`nigson_audit_log_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    this.recordAudit('Audit Trail Exported', `${this.allAuditLogs.length} audit entries exported to CSV`);
     this.showToast(`Audit log exported (${this.allAuditLogs.length} events).`);
   }
 
   onCmsLogAction(event: { action: string; target: string }) {
-    const logItem: AuditLogItem = {
-      id: `log-${Date.now()}`,
-      timestamp: 'Just now',
-      actor: 'Executive Admin',
-      role: 'Super Admin',
-      action: event.action,
-      target: event.target,
-      ipAddress: '102.89.43.12 (CMS Studio)',
-      status: 'Success'
-    };
-    this.allAuditLogs.unshift(logItem);
-    auditLogs.splice(0, auditLogs.length, ...this.allAuditLogs);
-    persistAuditLogs(this.allAuditLogs);
+    this.recordAudit(event.action, `${event.target} (CMS Studio)`);
   }
 
 }

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /login
+Disallow: /forgot-password
+
+Sitemap: https://nigsonproperties.com/sitemap.xml

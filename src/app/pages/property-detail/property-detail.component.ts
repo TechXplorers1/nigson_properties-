@@ -2,12 +2,16 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ModalService } from '../../services/modal.service';
+import { SeoService } from '../../services/seo.service';
+import { AnalyticsService } from '../../services/analytics.service';
+import { LocationMapComponent } from '../../components/location-map/location-map.component';
+import { MediaVideoComponent } from '../../components/media-video/media-video.component';
 import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../models/data';
 
 @Component({
   selector: 'app-property-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, LocationMapComponent, MediaVideoComponent],
   template: `
     <div *ngIf="property()" class="min-h-dvh bg-white text-zinc-900 font-sans flex flex-col pt-16 sm:pt-20">
       <!-- Sticky Action Subheader -->
@@ -217,6 +221,12 @@ import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../
               </div>
             </div>
 
+            <!-- Video Walkthrough -->
+            <app-media-video
+              [videoUrl]="property()!.videoUrl"
+              [title]="property()!.title + ' Video Walkthrough'"
+            ></app-media-video>
+
             <!-- Travel Times -->
             <div *ngIf="property()!.travelTimes && property()!.travelTimes!.length > 0">
               <p class="kicker text-red-600">Connectivity</p>
@@ -228,6 +238,14 @@ import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../
                 </div>
               </div>
             </div>
+
+            <!-- Interactive Map -->
+            <app-location-map
+              [title]="property()!.title"
+              [location]="property()!.location"
+              [address]="property()!.address || ''"
+              [coordinates]="property()!.coordinates"
+            ></app-location-map>
           </div>
 
           <!-- Right Sidebar (1 col) -->
@@ -355,6 +373,8 @@ import { properties, Property, FloorPlan, naira, usd, gbp, waLink } from '../../
 export class PropertyDetailComponent {
   route = inject(ActivatedRoute);
   modalService = inject(ModalService);
+  seoService = inject(SeoService);
+  analyticsService = inject(AnalyticsService);
 
   property = signal<Property | null>(null);
   currency = signal<string>('NGN');
@@ -368,12 +388,39 @@ export class PropertyDetailComponent {
   constructor() {
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
-      const found = properties.find(p => p.id === id) || properties[0];
+      const found =
+        properties.find(p => p.id === id) ||
+        properties.find(p => p.isPublished !== false) ||
+        properties[0];
       this.property.set(found);
       this.selectedImg.set(found.image);
       this.activeFloorIdx.set(0);
       this.lightboxOpen.set(false);
       this.lightboxIndex.set(0);
+
+      this.analyticsService.track('property_view', {
+        id: found.id,
+        title: found.title,
+        price: found.price
+      });
+      this.seoService.update({
+        title: `${found.title} (${found.location}) — Nigson Properties Limited`,
+        description: found.summary || found.tagline || found.title,
+        path: `/properties/${found.id}`,
+        image: found.image,
+        schema: {
+          '@context': 'https://schema.org',
+          '@type': 'RealEstateListing',
+          name: found.title,
+          description: found.description || found.summary,
+          url: `https://nigsonproperties.com/properties/${found.id}`,
+          offers: {
+            '@type': 'Offer',
+            price: found.price,
+            priceCurrency: 'NGN'
+          }
+        }
+      });
     });
   }
 

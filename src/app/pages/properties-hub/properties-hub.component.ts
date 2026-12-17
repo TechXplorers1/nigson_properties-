@@ -101,6 +101,27 @@ import { CmsService } from '../../services/cms.service';
                 <option value="Ready for Handover">Ready for Handover</option>
                 <option value="Off-Plan">Off-Plan</option>
               </select>
+
+              <!-- Price Range Filter -->
+              <select
+                [(ngModel)]="selectedPriceRange"
+                class="rounded border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs outline-none focus:border-red-600"
+              >
+                <option value="All">All Price Ranges</option>
+                <option value="under-300m">Under ₦300M</option>
+                <option value="300m-600m">₦300M – ₦600M</option>
+                <option value="600m-1.5b">₦600M – ₦1.5B</option>
+                <option value="1.5b-plus">₦1.5B+</option>
+              </select>
+
+              <button
+                *ngIf="hasActiveFilters()"
+                type="button"
+                (click)="resetFilters()"
+                class="px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
             </div>
 
             <div class="flex items-center gap-4">
@@ -380,16 +401,41 @@ export class PropertiesHubComponent {
   selectedLocation = 'All';
   selectedBeds = 'All';
   selectedStatus = 'All';
+  selectedPriceRange = 'All';
   sortBy = 'featured';
   viewMode = signal<'grid' | 'list'>('grid');
   cardPhotoIndex = signal<Record<string, number>>({});
 
+  get publishedProperties(): Property[] {
+    return this.allProperties.filter(p => p.isPublished !== false);
+  }
+
   get categories(): string[] {
-    return ['All', ...Array.from(new Set(this.allProperties.map(p => p.category)))];
+    return ['All', ...Array.from(new Set(this.publishedProperties.map(p => p.category)))];
   }
 
   get locations(): string[] {
-    return Array.from(new Set(this.allProperties.map(p => p.location).filter(Boolean)));
+    return Array.from(new Set(this.publishedProperties.map(p => p.location).filter(Boolean)));
+  }
+
+  hasActiveFilters(): boolean {
+    return Boolean(
+      this.search ||
+      this.selectedCategory() !== 'All' ||
+      this.selectedLocation !== 'All' ||
+      this.selectedBeds !== 'All' ||
+      this.selectedStatus !== 'All' ||
+      this.selectedPriceRange !== 'All'
+    );
+  }
+
+  resetFilters() {
+    this.search = '';
+    this.selectedCategory.set('All');
+    this.selectedLocation = 'All';
+    this.selectedBeds = 'All';
+    this.selectedStatus = 'All';
+    this.selectedPriceRange = 'All';
   }
 
   naira = naira;
@@ -425,7 +471,7 @@ export class PropertiesHubComponent {
   }
 
   filtered(): Property[] {
-    return this.allProperties
+    return this.publishedProperties
       .filter(p => {
         const matchesSearch =
           !this.search ||
@@ -445,7 +491,14 @@ export class PropertiesHubComponent {
         const matchesStatus =
           this.selectedStatus === 'All' || p.status === this.selectedStatus;
 
-        return matchesSearch && matchesCategory && matchesLocation && matchesBeds && matchesStatus;
+        const matchesPrice =
+          this.selectedPriceRange === 'All' ||
+          (this.selectedPriceRange === 'under-300m' && p.price < 300_000_000) ||
+          (this.selectedPriceRange === '300m-600m' && p.price >= 300_000_000 && p.price <= 600_000_000) ||
+          (this.selectedPriceRange === '600m-1.5b' && p.price > 600_000_000 && p.price <= 1_500_000_000) ||
+          (this.selectedPriceRange === '1.5b-plus' && p.price > 1_500_000_000);
+
+        return matchesSearch && matchesCategory && matchesLocation && matchesBeds && matchesStatus && matchesPrice;
       })
       .sort((a, b) => {
         if (this.sortBy === 'price-desc') return b.price - a.price;
